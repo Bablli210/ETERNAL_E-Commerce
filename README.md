@@ -68,7 +68,7 @@ phone, inside Instagram's browser, so every landing page sells on its first scre
 
 Add `utm_source`, `utm_medium`, `utm_campaign` and `utm_content` to every ad link, and
 `discount=CODE` when the ad carries a code. The campaign, Meta's click id (`_fbc`, set as a
-first-party cookie by `proxy.ts` or `app/api/consent` once the visitor says yes to marketing),
+first-party cookie by `proxy.ts` unless the visitor turned marketing off),
 the in-app flag and the finder's answers travel to Shopify checkout as order attributes, and
 the code is applied at checkout.
 
@@ -80,15 +80,15 @@ the variant ids until a real Shopify purchase in GA4 DebugView shows which id th
 channel sends. Set `NEXT_PUBLIC_META_PIXEL_ID` and `NEXT_PUBLIC_GA4_ID` to the same IDs
 Shopify's Facebook & Instagram and Google channels use, so begin_checkout and Purchase (fired
 by Shopify on checkout) join the same funnel. `META_CAPI_TOKEN` with `NEXT_PUBLIC_META_CAPI=1`
-adds server copies of ViewContent and AddToCart (`app/api/meta`), deduplicated by event id.
+adds server copies of ViewContent, AddToCart, ViewCart and CheckoutClick (`app/api/meta`), deduplicated by event id.
+Meta also gets ViewCategory, FilterScents, SamplePick, FinderStart, FinderComplete, Search and EngagedVisit (45 seconds on screen) for audiences.
 The checkout link carries the campaign, so Shopify's own reports see it too. See `.env.example`.
 
-**Consent.** Nothing that identifies a visitor goes to Meta or Google from the site before they say yes
-(`components/analytics/ConsentBanner.tsx`, `lib/consent.ts`): analytics loads GA4 and Vercel
-Web Analytics, marketing loads the pixel, its Conversions API copy, Google's ad signals and
-the ad click ids on the order. Events from before the answer wait in the page and go out on a
-yes. The choice is kept 180 days in `eternal_consent`, set again by `app/api/consent` so Safari
-keeps it. Shopify's checkout follows the same choice through its Customer Privacy API once
+**Consent.** Measurement is on from the first visit; there is no consent banner (the owner's decision,
+2026-12-30). The footer's Cookie settings (`components/analytics/ConsentBanner.tsx`, `lib/consent.ts`)
+turns either purpose off: analytics is GA4 and Vercel Web Analytics, marketing is the pixels, the
+Conversions API copy, Google's ad signals and the ad click ids on the order. A choice is kept 180 days
+in `eternal_consent`, set again by `app/api/consent` so Safari keeps it, and a no is renewed on each visit. Shopify's checkout follows the same choice through its Customer Privacy API once
 `SHOPIFY_STOREFRONT_ACCESS_TOKEN`, `SHOPIFY_CHECKOUT_DOMAIN` and `COOKIE_DOMAIN` are set and
 checkout runs on a subdomain of the site's root domain (the launch checklist shows it).
 

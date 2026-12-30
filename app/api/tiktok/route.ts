@@ -72,7 +72,7 @@ export async function POST(req: Request) {
   if (!PIXEL || !TOKEN) return new NextResponse(null, { status: 204 });
   if (!sameOrigin(req)) return new NextResponse(null, { status: 403 });
   // Only for a visitor who said yes to marketing (lib/consent.ts); the browser checks too, this is the server's own check.
-  if (!consentFromCookieHeader(req.headers.get("cookie"))?.marketing) return new NextResponse(null, { status: 204 });
+  if (!consentFromCookieHeader(req.headers.get("cookie")).marketing) return new NextResponse(null, { status: 204 });
   let body: Body;
   try {
     body = (await req.json()) as Body;

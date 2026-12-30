@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CONSENT_COOKIE, CONSENT_MAX_AGE, FBCLID, VISITOR_COOKIE, checkoutFollowsChoice, cookieRootFor, fbcFrom, parseConsent, serializeConsent, type Consent } from "@/lib/consent";
+import { CONSENT_COOKIE, CONSENT_MAX_AGE, FBCLID, VISITOR_COOKIE, checkoutFollowsChoice, cookieRootFor, fbcFrom, isChoice, parseConsent, serializeConsent, type Consent } from "@/lib/consent";
 import { readConsent, readCookie } from "./consent-state";
 import { adoptHeldClick, forgetClicks, latestClick } from "./attribution";
 import { setGaDisabled } from "./analytics";
@@ -44,7 +44,7 @@ function dropCookie(name: string) {
 
 const cookieNames = () => document.cookie.split(/;\s*/).map((p) => p.split("=")[0]);
 
-/** The cookies the ad pixels (Meta, TikTok), our own visitor id for Meta and Google's ad signals set, which only a yes to marketing allows. */
+/** The cookies the ad pixels (Meta, TikTok), our own visitor id for Meta and Google's ad signals set, which go on a no to marketing. */
 const isAdCookie = (n: string) =>
   n === "_fbp" || n === "_fbc" || n === VISITOR_COOKIE || n === "_ttp" || n === "_tt_enable_cookie" || n === "ttclid" || n.startsWith("ttcsid") || n.startsWith("_gcl_") || n.startsWith("_gac_");
 const dropAdCookies = () => {
@@ -95,6 +95,11 @@ const subscribe = (onChange: () => void) => {
     applied = keyOf(c);
     // With a no, any ad cookie still here (one a pixel wrote as it was told to stop) goes on the next page.
     if (c && !c.marketing) dropAdCookies();
+    // A no is renewed on each visit, so it never lapses into the default while the visitor keeps coming.
+    if (c && isChoice(c) && !(c.analytics && c.marketing)) {
+      setCookie(CONSENT_COOKIE, serializeConsent(c), CONSENT_MAX_AGE);
+      keepOnServer(serializeConsent(c), null);
+    }
   }
   // Every subscriber re-reads (React skips the render when nothing changed); the page acts on a change once.
   const recheck = () => {
@@ -197,10 +202,13 @@ function applyInPage(c: Consent, before: Consent | null) {
   }
 }
 
-/** Once per visit, the stored choice goes to Shopify again (its own record can lapse or be cleared). */
+/**
+ * Once per visit, the stored choice goes to Shopify again (its own record can lapse or be cleared). The default is
+ * not sent: it is nobody's choice, and Shopify's own setting already lets checkout measure without one.
+ */
 export function syncCheckoutOnce() {
   const c = readConsent();
-  if (!c) return;
+  if (!c || !isChoice(c)) return;
   try {
     if (window.sessionStorage.getItem(SYNCED) === serializeConsent(c)) return;
   } catch {

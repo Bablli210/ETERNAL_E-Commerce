@@ -51,8 +51,8 @@ export function proxy(request: NextRequest) {
   }
   // COOKIE_DOMAIN (".myeternal.net") only where the host sits under it; eternal-storefront.vercel.app and previews get host-only cookies.
   const base = { path: "/", sameSite: "lax" as const, secure: url.protocol === "https:", domain: cookieRootFor(url.hostname, process.env.COOKIE_DOMAIN) };
-  // Meta's click cookie only after a yes to marketing; otherwise the click waits in the browser and the banner sets it on a yes.
-  if (fbclid && FBCLID.test(fbclid) && consentFromCookieHeader(request.headers.get("cookie"))?.marketing) {
+  // Meta's click cookie, unless the visitor turned marketing off.
+  if (fbclid && FBCLID.test(fbclid) && consentFromCookieHeader(request.headers.get("cookie")).marketing) {
     // Keep the original timestamp when the same click lands again.
     const current = request.cookies.get("_fbc")?.value;
     if (!current?.endsWith(`.${fbclid}`)) res.cookies.set("_fbc", fbcFrom(fbclid, Date.now()), { ...base, maxAge: 90 * DAY });
