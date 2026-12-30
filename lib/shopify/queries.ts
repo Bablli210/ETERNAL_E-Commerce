@@ -93,7 +93,7 @@ export async function fetchAllProducts(): Promise<ShopifyProduct[]> {
   return out;
 }
 
-export type CheckoutLine = { merchandiseId: string; quantity: number };
+export type CheckoutLine = { merchandiseId: string; quantity: number; attributes?: { key: string; value: string }[] };
 
 /**
  * Creates a Storefront cart from the local bag and returns Shopify's checkout

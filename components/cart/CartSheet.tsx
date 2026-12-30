@@ -5,13 +5,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { preconnect } from "react-dom";
-import { MAX_QTY, sampleNames, sizeLabel, useCart, type CartLine } from "./CartProvider";
+import { MAX_QTY, sizeLabel, useCart, type CartLine } from "./CartProvider";
 import { inertOutside } from "@/lib/client/inertOutside";
 import { Icon } from "@/components/ui/Icon";
 import { Mark } from "@/components/ui/Wordmark";
 import { Price } from "@/components/ui/Primitives";
 import { formatMoney } from "@/lib/format";
 import { facts } from "@/lib/facts";
+import { sampleNames, sampleOption } from "@/lib/samples";
 import type { ScentIndexEntry } from "@/lib/catalogue";
 import { lines, type LineKey } from "@/content/taxonomy";
 import { lineWithAudience } from "@/components/product/line";
@@ -70,27 +71,39 @@ function bagMessage(lines: CartLine[], subtotal: number, samples: string[]) {
 /** More picks than this and the rest are the house's choice; no bag reaches it in practice. */
 const MAX_SAMPLE_PICKS = 20;
 
-type SampleGroup = { label: string; options: { handle: string; title: string }[] };
+type SampleGroup = { label: string; options: { handle: string; label: string }[] };
 
-/** One free 5 ml: a native select, so a phone opens its own picker. "" leaves it to the house. */
-function SamplePicker({ slot, of, value, groups, onPick }: { slot: number; of: number; value: string; groups: SampleGroup[]; onPick: (slot: number, handle: string) => void }) {
+/**
+ * One free 5 ml: a native select, so a phone opens its own picker. "" leaves
+ * it to the house. A phone cuts a long choice short in the closed select, so
+ * what the picked scent is (`picked`) is said again in full under it.
+ */
+function SamplePicker({ slot, of, value, picked, groups, onPick }: { slot: number; of: number; value: string; picked: ScentIndexEntry | null; groups: SampleGroup[]; onPick: (slot: number, handle: string) => void }) {
+  const notes = picked?.notesShort.join(", ");
   return (
-    <label className="relative mt-2 block">
-      <span className="sr-only">{of > 1 ? `Free 5 ml ${slot + 1} of ${of}` : "Free 5 ml"}</span>
-      <select value={value} onChange={(e) => onPick(slot, e.target.value)} className="sample-select h-11 w-full appearance-none rounded-none border border-dune bg-paper pl-3 pr-10 text-[14px] text-night">
-        <option value="">Let the house choose</option>
-        {groups.map((g) => (
-          <optgroup key={g.label} label={g.label}>
-            {g.options.map((o) => (
-              <option key={o.handle} value={o.handle}>
-                {o.title}
-              </option>
-            ))}
-          </optgroup>
-        ))}
-      </select>
-      <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ash" />
-    </label>
+    <div className="mt-2">
+      <label className="relative block">
+        <span className="sr-only">{of > 1 ? `Free 5 ml ${slot + 1} of ${of}` : "Free 5 ml"}</span>
+        <select value={value} onChange={(e) => onPick(slot, e.target.value)} className="sample-select h-11 w-full appearance-none rounded-none border border-dune bg-paper pl-3 pr-10 text-[14px] text-night">
+          <option value="">Let the house choose</option>
+          {groups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.options.map((o) => (
+                <option key={o.handle} value={o.handle}>
+                  {o.label}
+                </option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
+        <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-ash" />
+      </label>
+      {picked && (picked.inspiredBy || picked.isOriginal || notes) && (
+        <p className="mt-1.5 text-[13px] leading-snug text-ash" aria-live="polite">
+          {[picked.inspiredBy ? `Inspired by ${picked.inspiredBy}` : picked.isOriginal && "Eternal Original", notes].filter(Boolean).join(" · ")}
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -173,9 +186,9 @@ export function CartSheet({ index, checkoutOrigin, boxImage }: { index: ScentInd
     const pool = index.filter((e) => e.kind === "scent" && (!inBag.has(e.handle) || e.handle === keep));
     const groups: SampleGroup[] = (["eterna", "eterno", "eternal"] as LineKey[]).map((k) => ({
       label: lineWithAudience(k),
-      options: pool.filter((e) => e.line === k).map((e) => ({ handle: e.handle, title: e.title })),
+      options: pool.filter((e) => e.line === k).map((e) => ({ handle: e.handle, label: sampleOption(e) })),
     }));
-    const other = pool.filter((e) => !e.line).map((e) => ({ handle: e.handle, title: e.title }));
+    const other = pool.filter((e) => !e.line).map((e) => ({ handle: e.handle, label: sampleOption(e) }));
     if (other.length) groups.push({ label: "More scents", options: other });
     return groups.filter((g) => g.options.length);
   };
@@ -393,7 +406,7 @@ export function CartSheet({ index, checkoutOrigin, boxImage }: { index: ScentInd
                       </div>
                       <p className="mt-1 text-[13px] leading-snug text-ash">One with every bottle. Pick {bottles === 1 ? "the scent" : "each scent"} you want to try, or leave it to the house.</p>
                       {Array.from({ length: Math.min(bottles, MAX_SAMPLE_PICKS) }, (_, i) => (
-                        <SamplePicker key={i} slot={i} of={bottles} value={cart.samples[i] ?? ""} groups={sampleGroups(cart.samples[i] ?? "")} onPick={pickSample} />
+                        <SamplePicker key={i} slot={i} of={bottles} value={cart.samples[i] ?? ""} picked={byHandle.get(cart.samples[i] ?? "") ?? null} groups={sampleGroups(cart.samples[i] ?? "")} onPick={pickSample} />
                       ))}
                     </div>
                   </li>

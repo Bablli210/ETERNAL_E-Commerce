@@ -4,9 +4,11 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { Money } from "@/lib/shopify/types";
 import type { ScentIndexEntry, World } from "@/lib/catalogue";
 import { parseJSON, readRaw, SERVER_SNAPSHOT, useStoredRaw, writeJSON } from "@/lib/client/storage";
+import { facts } from "@/lib/facts";
 import { motionAllowed } from "@/lib/motion";
 import { track, type AnalyticsItem } from "@/lib/client/analytics";
 import { checkoutAttributes } from "@/lib/client/attribution";
+import { sampleNames, samplesByLine } from "@/lib/samples";
 
 export type CartLine = {
   variantId: string;
@@ -85,9 +87,6 @@ const parseSamples = (raw: string | null): string[] => {
   const v = parseJSON<unknown>(raw, []);
   return Array.isArray(v) ? v.map((h) => (typeof h === "string" ? h : "")) : [];
 };
-/** What the order says for the free 5 ml: one name per bottle, "House's choice" where none was picked. */
-export const sampleNames = (samples: string[], bottles: number, titleOf: (handle: string) => string | null) =>
-  Array.from({ length: bottles }, (_, i) => (samples[i] && titleOf(samples[i])) || "House’s choice");
 /** The product page caps its stepper here too. */
 export const MAX_QTY = 10;
 /** A second add of the same variant inside this window is a double tap, not a second bottle. */
@@ -362,13 +361,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
     track({ name: "begin_checkout", items: payable.map((l) => toItem(l, l.qty)) });
     // The free 5 ml picks reach the order as "Free 5 ml samples" (api/checkout), so the team packs the right vials.
     const bottles = payable.reduce((n, l) => (l.kind === "bottle" ? n + l.qty : n), 0);
-    const freeSamples = bottles > 0 ? [{ key: "free_samples", value: sampleNames(samples, bottles, (h) => sampleTitles.current.get(h) ?? null).join(", ") }] : [];
+    const titleOf = (h: string) => sampleTitles.current.get(h) ?? null;
+    const freeSamples = bottles > 0 ? [{ key: "free_samples", value: sampleNames(samples, bottles, titleOf).join(", ") }] : [];
+    // And each bottle's own line carries its 5 ml, which is what the buyer sees in the checkout's summary.
+    const perLine = samplesByLine(payable, facts.freeSamples ? samples : null, titleOf);
     let failure = "network";
     try {
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lines: payable.map((l) => ({ variantId: l.variantId, quantity: l.qty })), attributes: [...checkoutAttributes(), ...freeSamples] }),
+        body: JSON.stringify({ lines: payable.map((l, i) => ({ variantId: l.variantId, quantity: l.qty, freeSample: perLine[i] })), attributes: [...checkoutAttributes(), ...freeSamples] }),
         // A stalled request on mobile data must end in a message, not an endless spinner.
         signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(15_000) : undefined,
       });

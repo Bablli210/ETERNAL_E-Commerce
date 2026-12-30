@@ -5,7 +5,7 @@ import { createCheckout } from "@/lib/shopify/queries";
 import { numericId } from "@/lib/format";
 import { consentFromCookieHeader } from "@/lib/consent";
 
-type Body = { lines: { variantId: string; quantity: number }[]; attributes?: { key: string; value: string }[] };
+type Body = { lines: { variantId: string; quantity: number; freeSample?: string | null }[]; attributes?: { key: string; value: string }[] };
 
 /** Campaign keys the storefront may attach to an order; anything else is dropped. */
 const ATTRIBUTE_KEYS = new Set(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term", "fbclid", "gclid", "ttclid", "landing_page", "first_utm_source", "first_utm_campaign", "in_app", "quiz_profile"]);
@@ -16,6 +16,8 @@ const EXPERIMENT_KEY = /^exp_[a-z0-9_-]{1,32}$/i;
 const VARIANT_ID = /^(gid:\/\/shopify\/ProductVariant\/)?\d+$/;
 /** The free 5 ml picks, scent names joined by commas (CartProvider); shown on the order as "Free 5 ml samples". */
 const SAMPLES = /^[\p{L}\p{N} .,'’&()-]{1,600}$/u;
+/** The same, on the bottle's own line: the checkout's summary shows it under the bottle. No leading "_", which Shopify hides from the buyer. */
+const LINE_SAMPLE_KEY = "Free 5 ml";
 /** A discount code from the ad link (?discount=CODE); Shopify validates it at checkout. */
 const DISCOUNT_CODE = /^[A-Za-z0-9_-]{2,40}$/;
 const MAX_QTY = 10;
@@ -75,7 +77,11 @@ export async function POST(req: Request) {
   if (!body || typeof body !== "object") return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   const lines = (Array.isArray(body.lines) ? body.lines : [])
     .filter((l) => l && typeof l.variantId === "string" && VARIANT_ID.test(l.variantId) && Number.isFinite(l.quantity) && l.quantity >= 1)
-    .map((l) => ({ variantId: l.variantId, quantity: Math.min(MAX_QTY, Math.floor(l.quantity)) }));
+    .map((l) => ({
+      variantId: l.variantId,
+      quantity: Math.min(MAX_QTY, Math.floor(l.quantity)),
+      attributes: typeof l.freeSample === "string" && SAMPLES.test(l.freeSample) ? [{ key: LINE_SAMPLE_KEY, value: l.freeSample }] : [],
+    }));
   if (!lines.length) return NextResponse.json({ error: "Your bag is empty" }, { status: 400 });
   const discount = (Array.isArray(body.attributes) ? body.attributes : []).find((a) => a?.key === "discount" && typeof a.value === "string" && DISCOUNT_CODE.test(a.value))?.value;
   const attributes = (Array.isArray(body.attributes) ? body.attributes : [])
@@ -107,7 +113,7 @@ export async function POST(req: Request) {
   if (shopifyConfigured) {
     try {
       const buyerIp = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip") || undefined;
-      const url = await createCheckout(lines.map((l) => ({ merchandiseId: l.variantId.startsWith("gid:") ? l.variantId : `gid://shopify/ProductVariant/${l.variantId}`, quantity: l.quantity })), attributes, discount ? [discount] : [], buyerIp);
+      const url = await createCheckout(lines.map((l) => ({ merchandiseId: l.variantId.startsWith("gid:") ? l.variantId : `gid://shopify/ProductVariant/${l.variantId}`, quantity: l.quantity, attributes: l.attributes })), attributes, discount ? [discount] : [], buyerIp);
       return NextResponse.json({ url: withCampaign(url, attributes), mode: "storefront" });
     } catch (err) {
       console.error("[checkout] Storefront cart failed, falling back to permalink:", err);
@@ -124,6 +130,9 @@ export async function POST(req: Request) {
     if (v) query.set(k, v);
   }
   if (discount) query.set("discount", discount);
+  // A permalink can only carry properties for its first item, so on this fallback path a bag of one line shows its 5 ml
+  // and a longer one relies on the order's own "Free 5 ml samples".
+  if (lines.length === 1 && lines[0].attributes.length) query.set("properties", Buffer.from(JSON.stringify(Object.fromEntries(lines[0].attributes.map((a) => [a.key, a.value])))).toString("base64url"));
   const qs = query.toString();
   const permalink = `https://${checkoutDomain}/cart/${lines.map((l) => `${numericId(l.variantId)}:${l.quantity}`).join(",")}${qs ? `?${qs}` : ""}`;
   return NextResponse.json({ url: permalink, mode: "permalink" });
