@@ -81,7 +81,6 @@ export function ReviewForm({ code, lang, items }: { code: string; lang: Lang; it
             <input name="name" required maxLength={40} autoComplete="given-name" className="field" />
           </label>
         )}
-        <p className="mt-3 text-[13px] leading-relaxed text-ash">{t.note}</p>
       </fieldset>
 
       {state && "error" in state && (
