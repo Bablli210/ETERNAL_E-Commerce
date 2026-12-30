@@ -5,7 +5,7 @@ import { Fragment, useEffect, useId, useLayoutEffect, useMemo, useRef, useState,
 import type { ScentIndexEntry } from "@/lib/catalogue";
 import { families, familyOrder, lines, moods, moodOrder, type FamilyKey, type LineKey, type MoodKey } from "@/content/taxonomy";
 import { site } from "@/content/site";
-import { reportSearch, searchIndex } from "@/lib/search";
+import { GIFT_ANSWER, isGiftSearch, reportSearch, searchIndex } from "@/lib/search";
 import { track } from "@/lib/client/analytics";
 import { easing, motionAllowed } from "@/lib/motion";
 import { formatMoney } from "@/lib/format";
@@ -169,8 +169,17 @@ function BoxTile({ box }: { box: ScentIndexEntry }) {
   );
 }
 
-/** A search that finds nothing still leads somewhere: the three lines and the finder. */
+/** A search that finds nothing still leads somewhere: the three lines and the finder, or for a gift the finder alone. */
 function NoMatch({ query, lineCounts }: { query: string; lineCounts: Record<LineKey, number> }) {
+  if (isGiftSearch(query))
+    return (
+      <div className="mt-6 max-w-[560px]">
+        <p className="serif text-[26px] leading-tight">{GIFT_ANSWER}</p>
+        <Link href="/finder" className="btn btn-block mt-6 lg:w-auto">
+          Take the scent finder
+        </Link>
+      </div>
+    );
   return (
     <div className="mt-6 max-w-[560px]">
       <p className="serif text-[26px] leading-tight">Nothing matches “{query}” yet.</p>
