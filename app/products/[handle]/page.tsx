@@ -19,6 +19,9 @@ import { audienceOf, lineWithAudience } from "@/components/product/line";
 import { LineLabel } from "@/components/product/LineLabel";
 import { EternalOriginal, InspiredBy } from "@/components/product/InspiredBy";
 import { TrackView } from "@/components/analytics/TrackView";
+import { ProductReviews } from "@/components/reviews/Reviews";
+import { RatingLine } from "@/components/reviews/Stars";
+import { getPublicReviews } from "@/lib/reviews/public";
 import { Price, SectionHead } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
 
@@ -99,12 +102,13 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
   const linePage = line ? `/shop/${lines[line].slug}` : null;
   const notes = isSet ? [] : scent.notesShort.slice(0, 3);
   const hasNotes = !isSet && sectionReady.notes(scent);
+  const reviews = (await getPublicReviews()).filter((r) => r.handle === scent.handle);
 
   // Sections below the first screen, in the playbook's order; only those with content render, numbered as they appear.
   const order = (
     isSet
-      ? ["box", "faq"]
-      : [sectionReady.differs(scent) && "differs", sectionReady.wear(scent) && "wear", "faq", pair && "pair", sectionReady.tale(scent) && "tale"]
+      ? ["box", scent.rating && "reviews", "faq"]
+      : [sectionReady.differs(scent) && "differs", sectionReady.wear(scent) && "wear", scent.rating && "reviews", "faq", pair && "pair", sectionReady.tale(scent) && "tale"]
   ).filter(Boolean);
   const n = (key: string) => String(order.indexOf(key) + 1).padStart(2, "0");
   const faqIds = isSet ? ["longevity", "cod", "returns"] : [...(scent.inspiredBy ? ["originals"] : []), "longevity", "wrong", "cod", "returns", "choose"];
@@ -203,7 +207,14 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
       >
         <Gallery scent={scent} />
         <div className="mt-4 lg:sticky lg:top-28 lg:mt-0 lg:self-start">
-          <p className="text-[13px] leading-[18px] text-ash">{eyebrow}</p>
+          <div className="flex items-baseline justify-between gap-3 text-[13px] leading-[18px] text-ash">
+            <p>{eyebrow}</p>
+            {scent.rating && (
+              <a href="#reviews" className="relative before:absolute before:-inset-x-2 before:-inset-y-3 before:content-['']">
+                <RatingLine rating={scent.rating} />
+              </a>
+            )}
+          </div>
           <div className="mt-1 flex items-baseline justify-between gap-4 lg:mt-3 lg:block">
             <h1 className="min-w-0 text-[28px] leading-[1.1] font-semibold lg:text-[clamp(36px,4vw,56px)]">{scent.title}</h1>
             <Price money={scent.price} className="shrink-0 text-[20px] font-medium lg:mt-4 lg:block lg:text-[22px]" />
@@ -256,6 +267,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
       {isSet && <BoxContents index={n("box")} sampleMl={site.sampleSizeMl} bottleMl={site.bottleSizeMl} />}
       {order.includes("differs") && <Differs scent={scent} index={n("differs")} />}
       {order.includes("wear") && <WearIt scent={scent} index={n("wear")} />}
+      {scent.rating && <ProductReviews reviews={reviews} rating={scent.rating} index={n("reviews")} />}
       <FaqSection ids={faqIds} questions={faqQuestions} answers={faqAnswers} lead={faqLead} samples={Boolean(scent.sample)} boxInStock={isSet || boxInStock} index={n("faq")} current={`/products/${scent.handle}`} />
       {pair && <Pairing scent={scent} pair={pair} index={n("pair")} />}
       {order.includes("tale") && <TaleExcerpt scent={scent} index={n("tale")} />}

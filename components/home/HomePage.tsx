@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { EternalOriginals, FeaturedTale, Hero, LineTiles, OccasionTiles, ProofStrip, ScentTiles, TalesTeaser, TryBeforeYouCommit, WhereToStart } from "@/components/home/Sections";
 import { getBestsellers, getCatalogue, getFeaturedScent, getLineCounts, getOriginals, getScent, toIndexEntry, type Scent } from "@/lib/catalogue";
 import { occasionOrder, occasionsLive, type OccasionKey } from "@/content/occasions";
+import { HomeReviews } from "@/components/reviews/Reviews";
+import { getPublicReviews } from "@/lib/reviews/public";
 import type { Money } from "@/lib/shopify/types";
 import type { Hero as HeroDef } from "@/content/heroes";
 import { site } from "@/content/site";
@@ -62,7 +64,7 @@ function lowest(prices: (Money | null | undefined)[]): Money | null {
  * phone screens down.
  */
 export async function HomePage({ hero }: { hero: HeroDef }) {
-  const [heroScent, featured, picks, counts, mysteryBox, { scents }, originals] = await Promise.all([
+  const [heroScent, featured, picks, counts, mysteryBox, { all, scents }, originals, reviews] = await Promise.all([
     getScent(hero.handle),
     getFeaturedScent(),
     getBestsellers(8),
@@ -70,6 +72,7 @@ export async function HomePage({ hero }: { hero: HeroDef }) {
     getScent("mystery-box"),
     getCatalogue(),
     getOriginals(),
+    getPublicReviews(),
   ]);
   const fromPrice = lowest(scents.map((s) => (s.bottle?.availableForSale ? s.bottle.price : null)));
   // A 5 ml offer appears by itself once a scent has a 5 ml variant; the finder's trio needs every scent to have one.
@@ -83,6 +86,7 @@ export async function HomePage({ hero }: { hero: HeroDef }) {
       <ProofStrip />
       <LineTiles counts={counts} total={scents.length} />
       <WhereToStart entries={onePerLineFirst(picks, 4).map(toIndexEntry)} total={scents.length} />
+      <HomeReviews reviews={reviews} titles={new Map(all.map((s) => [s.handle, s.title]))} />
       <EternalOriginals entries={originals.map(toIndexEntry)} />
       <TryBeforeYouCommit mysteryBox={mysteryBox?.bottle?.availableForSale ? toIndexEntry(mysteryBox) : null} everySampled={everySampled} />
       <ScentTiles />
