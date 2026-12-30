@@ -77,7 +77,7 @@ export function ReviewForm({ code, lang, items }: { code: string; lang: Lang; it
         {publish === "name" && (
           <label className="mt-4 block">
             <span className="mb-2 block text-[14px] font-medium">{t.name}</span>
-            <input name="name" required maxLength={40} autoComplete="given-name" dir="auto" className="field" />
+            <input name="name" required maxLength={40} autoComplete="given-name" className="field" />
           </label>
         )}
         <p className="mt-3 text-[13px] leading-relaxed text-ash">{t.note}</p>
@@ -123,7 +123,7 @@ function ScentFields({ item, lang }: { item: ReviewItem; lang: Lang }) {
       </fieldset>
       <label className="mt-3 block">
         <span className="mb-2 block text-[14px] font-medium">{t.text}</span>
-        <textarea name={`text:${item.handle}`} rows={3} maxLength={1500} dir="auto" placeholder={t.hint} className="field h-auto! resize-y py-3 leading-relaxed" />
+        <textarea name={`text:${item.handle}`} rows={3} maxLength={1500} placeholder={t.hint} className="field h-auto! resize-y py-3 leading-relaxed" />
       </label>
     </fieldset>
   );
