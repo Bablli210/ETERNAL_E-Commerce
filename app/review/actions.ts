@@ -1,6 +1,8 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { findInvite } from "@/lib/reviews/invites";
+import { REVIEWS_TAG } from "@/lib/reviews/public";
 import { saveReviews, type PublishChoice } from "@/lib/reviews/store";
 import type { ReviewError } from "./copy";
 
@@ -31,6 +33,7 @@ export async function sendReview(_: ReviewState, fd: FormData): Promise<ReviewSt
 
     const lang = fd.get("lang") === "en" ? "en" : "ar";
     await saveReviews(rows.map((r) => ({ id: `${invite.id}.${r.handle}`, ...r, publish: publish as PublishChoice, name, lang, rewarded: true as const, test: invite.test })));
+    updateTag(REVIEWS_TAG);
     return { ok: true };
   } catch (err) {
     console.error("[review] not saved:", err instanceof Error ? err.message : err);
