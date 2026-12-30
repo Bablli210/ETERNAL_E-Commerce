@@ -195,7 +195,7 @@ export function ProofStrip() {
     facts.paymentMethods.includes("Cash on delivery") && "Cash on delivery",
     facts.deliveryCost,
     facts.deliveryTime && `Delivery ${facts.deliveryTime}`,
-    facts.returnsPolicy,
+    facts.returnsStrip,
     facts.longevityClaim,
   ].filter((v): v is string => Boolean(v));
   const row = (copy: boolean) => (
@@ -385,14 +385,15 @@ export function OccasionTiles({ counts }: { counts: Record<OccasionKey, number> 
 /**
  * Two ways to lower the risk of a first order: the mystery box, added to the
  * bag right here, and the finder. The finder only promises a 5 ml trio when
- * every scent really has a 5 ml to add.
+ * every scent really has a 5 ml to add. While the box is out of stock
+ * (`mysteryBox` null) the finder stands alone, without the section's title.
  */
 export function TryBeforeYouCommit({ mysteryBox: box, everySampled }: { mysteryBox: ScentIndexEntry | null; everySampled: boolean }) {
   return (
     <section className="border-t border-dune bg-sand/40 py-10 lg:py-24">
       <div className="wrap">
-        <HomeHead title="Try before you commit" />
-        <div className="mt-6 grid gap-4 lg:mt-12 lg:grid-cols-2 lg:gap-6">
+        {box && <HomeHead title="Try before you commit" />}
+        <div className={box ? "mt-6 grid gap-4 lg:mt-12 lg:grid-cols-2 lg:gap-6" : "grid"}>
           {box?.bottle && (
             <article className="grid grid-cols-[38%_1fr] gap-x-4 bg-paper p-3 lg:grid-cols-[42%_1fr] lg:gap-x-8 lg:p-6">
               {/* The picture repeats the "What’s inside" link for a thumb, not for a screen reader or the tab order. */}
@@ -408,16 +409,12 @@ export function TryBeforeYouCommit({ mysteryBox: box, everySampled }: { mysteryB
                 <p className="mt-2 text-[14px] leading-snug text-ash lg:text-[15px]">
                   Three {ml(site.sampleSizeMl)} scents for him or for her, chosen by the house, in a matte black box. For the curious, and for gifts.
                 </p>
-                {box.bottle.availableForSale ? (
-                  <Price money={box.price} className="mt-auto pt-3 text-[16px] font-semibold" />
-                ) : (
-                  <p className="mt-auto pt-3 text-[14px] text-ash">For him and for her: out of stock for now.</p>
-                )}
+                <Price money={box.price} className="mt-auto pt-3 text-[16px] font-semibold" />
               </div>
               <div className="col-span-2 mt-3 flex flex-col lg:mt-6">
                 {/* The box comes for him or for her: the choice is made on its page, so the button goes there. */}
                 <Link href={`/products/${box.handle}`} className="btn btn-block">
-                  {box.bottle.availableForSale ? `Choose your box · ${formatMoney(box.price)}` : "See the box"}
+                  Choose your box · {formatMoney(box.price)}
                 </Link>
               </div>
             </article>
@@ -425,9 +422,9 @@ export function TryBeforeYouCommit({ mysteryBox: box, everySampled }: { mysteryB
           {/* Its top and foot match the box's, so on a wide screen the two headings, and the two 52 px buttons, sit on one line. */}
           <article className="watermark relative flex flex-col justify-between gap-6 overflow-hidden bg-night p-6 text-linen lg:px-10 lg:pb-6 lg:pt-7">
             <div className="relative">
-              <h3 className="display-m">Not sure which is yours?</h3>
+              {box ? <h3 className="display-m">Not sure which is yours?</h3> : <h2 className="display-m">Not sure which is yours?</h2>}
               <p className="mt-2 max-w-[44ch] text-[15px] leading-relaxed text-dune">
-                Five quick questions, and the finder matches you to three scents from across the house
+                Four quick questions, and the finder matches you to three scents from across the house
                 {everySampled ? `, then lets you try all three as ${ml(site.sampleSizeMl)} before you choose a bottle.` : "."}
               </p>
             </div>

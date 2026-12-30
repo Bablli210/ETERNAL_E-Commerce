@@ -88,7 +88,7 @@ export async function HomePage({ hero }: { hero: HeroDef }) {
       <WhereToStart entries={onePerLineFirst(picks, 4).map(toIndexEntry)} total={scents.length} />
       <HomeReviews reviews={reviews} titles={new Map(all.map((s) => [s.handle, s.title]))} />
       <EternalOriginals entries={originals.map(toIndexEntry)} />
-      <TryBeforeYouCommit mysteryBox={mysteryBox ? toIndexEntry(mysteryBox) : null} everySampled={everySampled} />
+      <TryBeforeYouCommit mysteryBox={mysteryBox?.bottle?.availableForSale ? toIndexEntry(mysteryBox) : null} everySampled={everySampled} />
       <ScentTiles />
       {occasionsLive && <OccasionTiles counts={Object.fromEntries(occasionOrder.map((k) => [k, scents.filter((s) => s.occasions.includes(k)).length])) as Record<OccasionKey, number>} />}
       <FeaturedTale scent={featured} />

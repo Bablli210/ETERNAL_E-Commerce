@@ -24,16 +24,17 @@ const byLine: MenuLink[] = [
   { label: "All scents", href: "/shop" },
 ];
 
-const startHere: MenuLink[] = [
+/** The mystery box is offered only while it can be bought. */
+const startHere = (boxInStock: boolean): MenuLink[] => [
   ...(winterLive ? [{ label: winter.title, href: `/shop/${winter.slug}` }] : []),
   { label: "Find your scent", href: "/finder" },
-  { label: `Mystery box · 3 × ${site.sampleSizeMl} ml`, href: "/products/mystery-box" },
+  ...(boxInStock ? [{ label: `Mystery box · 3 × ${site.sampleSizeMl} ml`, href: "/products/mystery-box" }] : []),
   { label: "Where to start", href: "/shop/bestsellers" },
   { label: "New arrivals", href: "/shop/new" },
 ];
 
 /** By line, by scent, by occasion, the Eternal Originals by name, then where to start: the phone menu's folds, side by side. */
-function listsFor(originals: ScentIndexEntry[]): { title: React.ReactNode; key: string; links: MenuLink[] }[] {
+function listsFor(originals: ScentIndexEntry[], boxInStock: boolean): { title: React.ReactNode; key: string; links: MenuLink[] }[] {
   return [
     { key: "line", title: "By line", links: byLine },
     { key: "scent", title: "By scent", links: familyOrder.map((k) => ({ label: families[k].label, href: `/shop/${k}` })) },
@@ -49,12 +50,12 @@ function listsFor(originals: ScentIndexEntry[]): { title: React.ReactNode; key: 
       ),
       links: [...originals.map((e) => ({ label: e.title, href: `/products/${e.handle}` })), { label: "All Eternal Originals", href: "/shop/originals" }],
     },
-    { key: "start", title: "Start here", links: startHere },
+    { key: "start", title: "Start here", links: startHere(boxInStock) },
   ];
 }
 
-export function MegaMenu({ featured, originals, onEnter, onLeave }: { featured: FeaturedTiles; originals: ScentIndexEntry[]; onEnter: () => void; onLeave: () => void }) {
-  const lists = listsFor(originals);
+export function MegaMenu({ featured, originals, boxInStock, onEnter, onLeave }: { featured: FeaturedTiles; originals: ScentIndexEntry[]; boxInStock: boolean; onEnter: () => void; onLeave: () => void }) {
+  const lists = listsFor(originals, boxInStock);
   return (
     <div className="drop-enter absolute inset-x-0 top-full hidden border-b border-dune bg-paper text-night lg:block" onMouseEnter={onEnter} onMouseLeave={onLeave}>
       {/* The lists share the panel; a very wide screen adds the house pick beside them. */}

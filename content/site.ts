@@ -75,10 +75,21 @@ export const site = {
    * The fast governorates are Shopify's names in the 1–2 day zones: change them with the zones and deliveryTime.
    */
   deliveryPromise: { fastDays: 2, otherDays: 5, fastGovernorates: ["Cairo", "Giza", "6th of October", "Helwan", "Alexandria", "Beheira"] },
-  /** Unopened bottles only, so a return can be resold. */
-  returnsPolicy: "Returns on sealed bottles",
-  /** Egypt's consumer protection law gives 14 days from delivery. Reads after "within". */
-  returnsWindow: "14 days of delivery",
+  /*
+   * Returns, as the refund policy on Shopify states them (Settings > Policies): change the two together. Free
+   * within 14 days of delivery; an opened bottle too, with 50 of its 55 ml or more left and its original box, one
+   * per customer. The mystery box only while it is sealed.
+   */
+  /** Under a scent's Add button, with returnsDetail after a dot. */
+  returnsPolicy: "Free returns, even if opened",
+  returnsDetail: "within 14 days · 50 ml or more left",
+  /** The same row on the mystery box's page. */
+  returnsBox: "Free returns on sealed boxes",
+  returnsBoxDetail: "within 14 days of delivery",
+  /** In the home page's marquee. */
+  returnsStrip: "Try it. Free returns within 14 days",
+  /** The terms in full. Reads after "returns are free" on /help, /about and in the answers. */
+  returnsTerms: "within 14 days of delivery, even if you opened the bottle, as long as 50 ml or more is left and you have its original box. One opened bottle per customer.",
   longevityClaim: "[Longevity on skin, from a wear test]",
   /** Where the bottles are made, only if literally true (playbook 4.7). The home page's house section names it. */
   origin: "Made in Egypt",
@@ -149,7 +160,7 @@ export const footerColumns = [
     title: "Help",
     links: [
       { label: "Shipping & delivery", href: "/help#delivery" },
-      { label: "Returns & exchanges", href: "/help#returns" },
+      { label: "Returns", href: "/help#returns" },
       { label: "Track my order", href: "/help#track" },
       { label: "FAQ", href: "/help" },
     ],

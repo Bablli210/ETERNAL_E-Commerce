@@ -8,6 +8,7 @@ import { site } from "@/content/site";
 import { families, lines, type LineKey } from "@/content/taxonomy";
 import { getRelated, getScent, getScentIndex, getCatalogue, toIndexEntry, type Scent } from "@/lib/catalogue";
 import { facts } from "@/lib/facts";
+import { restockConfigured } from "@/lib/shopify/restock";
 import { joinNotes, sentenceCase, sizeLabel } from "@/lib/format";
 import { Gallery } from "@/components/product/Gallery";
 import { BuyBox } from "@/components/product/BuyBox";
@@ -93,6 +94,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
   if (!scent) notFound();
   const isSet = scent.kind === "set";
   const [related, index, { live }, mysteryBox] = await Promise.all([getRelated(scent, 5), getScentIndex(), getCatalogue(), isSet ? null : getScent("mystery-box")]);
+  const boxInStock = Boolean(mysteryBox?.bottle?.availableForSale);
   const entry = toIndexEntry(scent);
   const pair = isSet ? undefined : related.find((r) => r.bottle?.availableForSale);
   const alsoLike = related.filter((r) => r !== pair).slice(0, 4);
@@ -114,6 +116,11 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
   const faqLead = hasNotes ? [{ id: "notes", q: "What does it smell like?", a: notesAnswer(scent) }] : [];
   // The box sells vials, not a bottle: its returns question says so.
   const faqQuestions = isSet ? { returns: "Can I return the box?" } : undefined;
+  // And only a sealed box comes back, unlike a bottle.
+  const faqAnswers =
+    isSet && facts.returnsBox
+      ? { returns: "Yes, as long as the box is sealed. Returns are free within 14 days of delivery. If something is wrong with it, message us on WhatsApp. The details are under Returns." }
+      : undefined;
 
   const crumbs: { name: string; href: string; line?: LineKey }[] = [
     { name: "Home", href: "/" },
@@ -228,7 +235,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
           )}
           {chips.length > 0 && <p className="mt-2 flex min-h-11 flex-wrap items-center gap-1.5">{chips}</p>}
           <div className="mt-3">
-            <BuyBox entry={entry} lowStock={live ? scent.lowStock : null} />
+            <BuyBox entry={entry} lowStock={live ? scent.lowStock : null} restock={isSet && restockConfigured()} />
           </div>
 
           {scent.signature && <p className="signature mt-8 text-ash">{scent.signature}</p>}
@@ -243,7 +250,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
               ))}
             </ul>
           )}
-          {mysteryBox?.bottle?.availableForSale && !scent.sample && (
+          {mysteryBox?.bottle && boxInStock && !scent.sample && (
             <Link href="/products/mystery-box" className="mt-6 flex items-center gap-3 bg-paper px-4 py-3.5 text-[14px] hover:text-sea">
               <span className="min-w-0 flex-1">
                 Not ready for a bottle?{" "}
@@ -261,7 +268,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
       {order.includes("differs") && <Differs scent={scent} index={n("differs")} />}
       {order.includes("wear") && <WearIt scent={scent} index={n("wear")} />}
       {scent.rating && <ProductReviews reviews={reviews} rating={scent.rating} index={n("reviews")} />}
-      <FaqSection ids={faqIds} questions={faqQuestions} lead={faqLead} samples={Boolean(scent.sample)} index={n("faq")} current={`/products/${scent.handle}`} />
+      <FaqSection ids={faqIds} questions={faqQuestions} answers={faqAnswers} lead={faqLead} samples={Boolean(scent.sample)} boxInStock={isSet || boxInStock} index={n("faq")} current={`/products/${scent.handle}`} />
       {pair && <Pairing scent={scent} pair={pair} index={n("pair")} />}
       {order.includes("tale") && <TaleExcerpt scent={scent} index={n("tale")} />}
 

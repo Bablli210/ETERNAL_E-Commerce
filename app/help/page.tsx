@@ -8,7 +8,7 @@ import { faqEntries } from "@/content/faq";
 import { confirmed, facts } from "@/lib/facts";
 import { site } from "@/content/site";
 import { formatMoney } from "@/lib/format";
-import { getCatalogue } from "@/lib/catalogue";
+import { getCatalogue, getScent } from "@/lib/catalogue";
 import { checkoutDomain } from "@/lib/shopify/client";
 import { Accordion, Eyebrow } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -60,13 +60,13 @@ type Topic = { id: string; nav: string; title: string; ar?: string; body: ReactN
  * stay true whatever the owner confirms later.
  */
 export default async function HelpPage() {
-  const { scents } = await getCatalogue();
-  const faq = faqEntries({ samples: scents.some((s) => s.sample?.availableForSale) });
+  const [{ scents }, box] = await Promise.all([getCatalogue(), getScent("mystery-box")]);
+  const faq = faqEntries({ samples: scents.some((s) => s.sample?.availableForSale), boxInStock: Boolean(box?.bottle?.availableForSale) });
   const cod = facts.paymentMethods.some((m) => /cash/i.test(m));
   const methods = facts.paymentMethods.map((m) => (/cash/i.test(m) ? m.toLowerCase() : m));
   const instapay = facts.paymentMethods.some((m) => /instapay/i.test(m));
   const ipa = facts.instapayAddress;
-  const returns = facts.returnsPolicy ? sentence(facts.returnsWindow ? `${facts.returnsPolicy}, within ${facts.returnsWindow}` : facts.returnsPolicy) : null;
+  const returns = facts.returnsTerms ? `Free returns ${facts.returnsTerms} We pay the courier.` : null;
   const wa = facts.whatsapp;
   const email = confirmed(site.contactEmail);
 
@@ -141,12 +141,15 @@ export default async function HelpPage() {
     {
       id: "returns",
       nav: "Returns",
-      title: "Returns and exchanges",
+      title: "Returns",
+      ar: returns
+        ? "الإرجاع مجاني خلال 14 يومًا من الاستلام، حتى لو فتحت الزجاجة وجرّبت العطر. الزجاجة المفتوحة يجب أن يتبقى فيها 50 مل على الأقل من 55 مل، مع علبتها الأصلية، وبحد أقصى زجاجة مفتوحة واحدة لكل عميل. راسلنا على واتساب برقم الطلب، ونرسل المندوب لاستلامها على حسابنا."
+        : undefined,
       body: (
         <>
           {returns && <p>{returns}</p>}
           <p>
-            {returns ? "The details are in our refund policy." : "Returns and exchanges follow our refund policy."} {wa ? "To start one, message us on WhatsApp." : "To start one, reply to your order confirmation email."}
+            {returns ? "The details are in our refund policy." : "Returns follow our refund policy."} {wa ? "To start one, message us on WhatsApp." : "To start one, reply to your order confirmation email."}
           </p>
           <Way href={policy("refund-policy")}>Read the refund policy</Way>
         </>

@@ -98,30 +98,36 @@ export function WearIt({ scent, index }: { scent: Scent; index: string }) {
 
 /**
  * `current` is the page it sits on: an answer never links to it. `questions`
- * rewords a question for this page (the mystery box returns a box, not a bottle).
+ * and `answers` reword one for this page (the mystery box returns a box, not a
+ * bottle, and only while it is sealed).
  */
 export function FaqSection({
   ids,
   samples = false,
+  boxInStock,
   title = "Good to know",
   index,
   current,
   questions,
+  answers,
   lead = [],
 }: {
   ids: string[];
   samples?: boolean;
+  /** Whether the mystery box can be bought now; its own page passes true, since it always speaks of the box. */
+  boxInStock: boolean;
   title?: string;
   index?: string;
   current?: string;
   questions?: Record<string, string>;
+  answers?: Record<string, string>;
   /** Answers for this page only, shown first (the product's notes). */
   lead?: { id: string; q: string; a: ReactNode }[];
 }) {
-  const faq = faqEntries({ samples })
+  const faq = faqEntries({ samples, boxInStock })
     .filter((f) => ids.includes(f.id))
     .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
-    .map((f) => ({ ...f, q: questions?.[f.id] ?? f.q, links: f.links?.filter((l) => l.href !== current) }))
+    .map((f) => ({ ...f, q: questions?.[f.id] ?? f.q, a: answers?.[f.id] ?? f.a, links: f.links?.filter((l) => l.href !== current) }))
     .map((f) => ({
       id: f.id,
       q: f.q,

@@ -44,6 +44,8 @@ type Event =
   | { name: "finder_step"; step: number; question: string; answer: string }
   | { name: "finder_complete"; answers: string; matches: string[] }
   | { name: "generate_lead"; method: string }
+  /** An email left for a sold-out product; item: "mystery-box-him" or "mystery-box-her". Never carries the email. */
+  | { name: "restock_signup"; item: string }
   /** Small interaction signals, sent to the data layer and GA4 only. */
   | { name: "ui"; action: "faq_open" | "gallery_swipe" | "sheet_open" | "filter_apply" | "whatsapp_click" | "not_found" | "checkout_error" | "sample_pick"; label?: string };
 
@@ -389,6 +391,10 @@ function send(e: Event, id: string, url: string, replay: boolean) {
       dataLayer.push({ event: "finder_complete", event_id: id, answers: e.answers, matches: e.matches });
       gtag?.("event", "finder_complete", { answers: e.answers, matches: e.matches.join(",") });
       fbq?.("trackCustom", "FinderComplete", { answers: e.answers, matches: e.matches }, { eventID: id });
+      break;
+    case "restock_signup":
+      dataLayer.push({ event: "restock_signup", event_id: id, item: e.item });
+      gtag?.("event", "restock_signup", { item: e.item });
       break;
     case "generate_lead":
       dataLayer.push({ event: "generate_lead", event_id: id, method: e.method });

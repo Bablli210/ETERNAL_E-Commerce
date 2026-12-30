@@ -78,7 +78,7 @@ export default async function NotFound() {
           <li>
             <Link href="/finder" className={ROW}>
               <span className="min-w-0 flex-1">
-                <span className="font-semibold">Not sure?</span> <span className="text-ash">Five questions, three matches.</span>
+                <span className="font-semibold">Not sure?</span> <span className="text-ash">Four questions, three matches.</span>
               </span>
               {chevron}
             </Link>

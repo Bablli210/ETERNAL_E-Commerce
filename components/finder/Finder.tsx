@@ -378,7 +378,7 @@ export function Finder({
             <Icon name="arrow-left" size={16} /> Back
           </a>
         ) : (
-          <span className="text-[12px] text-ash">Five questions, three matches</span>
+          <span className="text-[12px] text-ash">Four questions, three matches</span>
         )}
         <p className="tnum text-[12px] text-ash">
           {step + 1} of {total}

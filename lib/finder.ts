@@ -42,8 +42,6 @@ const SCENT_TAGS = new Set(finderQuestions.flatMap((q) => q.options.flatMap((o) 
 
 /** How much a scent in the chosen line leads a unisex scent of the same fit, in a her or him pool. */
 const LINE_EDGE = 0.15;
-/** What a strength answer is worth against a scent's known sillage: about what one answer's tags are worth. */
-const STRENGTH = 0.4;
 /** How far a match that repeats an earlier match's tags falls back, so three matches show some range. */
 const VARIETY = 0.35;
 
@@ -52,12 +50,6 @@ const hash = (s: string) => {
   let h = 2166136261;
   for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
   return h >>> 0;
-};
-
-/** 1 inside the answer's sillage band, 0.5 one step outside it, else 0. Sillage reads as a whole number from 1 to 10, so the bands leave no gaps. */
-const bandFit = (sillage: number, [lo, hi]: [number, number]) => {
-  const s = Math.min(10, Math.max(1, Math.round(sillage)));
-  return s >= lo && s <= hi ? 1 : s >= lo - 1 && s <= hi + 1 ? 0.5 : 0;
 };
 
 /** Scores that are equal on paper can differ in the last bit; rounded, they tie and the tie-breaks decide. */
@@ -80,8 +72,7 @@ const overlap = (a: string[], b: string[]) => {
  * among the answer's tags (and among the answers, where two are picked), and
  * a scent scores the weight on its own tags, divided by the square root of how
  * many it has: a scent tagged with everything does not match everything.
- * Strength reads a scent's sillage where one is set, else its tags. A scent
- * in the chosen line leads a unisex one of equal fit by LINE_EDGE. The second
+ * A scent in the chosen line leads a unisex one of equal fit by LINE_EDGE. The second
  * and third matches give way a little to scents unlike the ones already
  * chosen, so the three show some range. Equal scores go to Shopify's best
  * sellers, then the house's picks, then scents with a packshot, then in an
@@ -93,17 +84,13 @@ export function rankMatches(index: ScentIndexEntry[], answers: Answers, limit = 
   const line = chosen.find((o) => o.line)?.line ?? null;
   const seed = profileOf(answers);
 
-  // What the answers ask for, tag by tag; strength apart, as it reads sillage first.
+  // What the answers ask for, tag by tag.
   const want = new Map<string, number>();
-  const wantStrength = new Map<string, number>();
-  let strength: { band: [number, number]; weight: number } | null = null;
   for (const { q, options } of picked) {
     for (const o of options) {
       if (!o.tags.length || !q.weight) continue;
       const share = q.weight / options.length;
-      if (o.sillage) strength = { band: o.sillage, weight: share };
-      const into = o.sillage ? wantStrength : want;
-      for (const t of o.tags) into.set(t, (into.get(t) ?? 0) + share / o.tags.length);
+      for (const t of o.tags) want.set(t, (want.get(t) ?? 0) + share / o.tags.length);
     }
   }
   const inPool = (e: ScentIndexEntry) => Boolean(e.line) && (!line || e.line === line || (line !== "eternal" && e.line === "eternal"));
@@ -114,16 +101,14 @@ export function rankMatches(index: ScentIndexEntry[], answers: Answers, limit = 
       // A scent's own scent tags; a scent placed in a family only by its metafield reads as that family's tags.
       const own = entry.tags.filter((t) => SCENT_TAGS.has(t));
       const tags = own.length ? own : [...new Set(entry.families.flatMap((f) => families[f].tags))].filter((t) => SCENT_TAGS.has(t));
-      const sillageKnown = typeof entry.sillage === "number" && strength !== null;
       let taste = 0;
-      for (const t of tags) taste += (want.get(t) ?? 0) + (sillageKnown ? 0 : (wantStrength.get(t) ?? 0));
+      for (const t of tags) taste += want.get(t) ?? 0;
       taste = tags.length ? taste / Math.sqrt(tags.length) : 0;
-      const strengthFit = sillageKnown && strength ? bandFit(entry.sillage as number, strength.band) : 0;
       const fit = line && line !== "eternal" && entry.line === line ? LINE_EDGE : 0;
       const reasons = chosen
-        .filter((o) => (o.sillage && sillageKnown ? strengthFit === 1 : o.tags.some((t) => tags.includes(t))))
+        .filter((o) => o.tags.some((t) => tags.includes(t)))
         .map((o) => o.reason);
-      return { entry, tags, reasons, score: settle(taste + STRENGTH * (strength?.weight ?? 0) * strengthFit + fit), pool: inPool(entry) && tags.length > 0, tie: hash(`${seed}|${entry.handle}`) };
+      return { entry, tags, reasons, score: settle(taste + fit), pool: inPool(entry) && tags.length > 0, tie: hash(`${seed}|${entry.handle}`) };
     })
     .sort(
       (a, b) =>
@@ -188,7 +173,7 @@ function upgrade(params: URLSearchParams): URLSearchParams {
   return next;
 }
 
-/** The inverse, keeping only options that exist and no more than each question allows. Links shared before the notes question still open their matches. */
+/** The inverse, keeping only questions still asked (an old link's strength answer is dropped), options that exist and no more than each question allows. Links shared before the notes question still open their matches. */
 export function answersFromParams(raw: URLSearchParams): Answers {
   const params = upgrade(raw);
   const answers: Answers = {};

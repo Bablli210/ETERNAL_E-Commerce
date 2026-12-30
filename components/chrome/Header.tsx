@@ -106,7 +106,8 @@ export function Header({
     const n = (line: LineKey) => index.filter((e) => e.kind === "scent" && e.line === line).length;
     return { eterna: n("eterna"), eterno: n("eterno"), eternal: n("eternal") };
   }, [index]);
-  const box = useMemo(() => index.find((e) => e.kind === "set" && e.handle === "mystery-box") ?? null, [index]);
+  // The box only while it can be bought: both menus leave it out when it is out of stock.
+  const box = useMemo(() => index.find((e) => e.kind === "set" && e.handle === "mystery-box" && e.bottle?.availableForSale) ?? null, [index]);
   // The Eternal Originals for her, for him, then unisex (lib/catalogue.ts getOriginals).
   const originals = useMemo(() => {
     const rank = (e: ScentIndexEntry) => (e.line ? ["eterna", "eterno", "eternal"].indexOf(e.line) : 3);
@@ -210,7 +211,7 @@ export function Header({
               </button>
             </div>
           </div>
-          {menu && <MegaMenu featured={featured} originals={originals} onEnter={openMenu} onLeave={scheduleClose} />}
+          {menu && <MegaMenu featured={featured} originals={originals} boxInStock={box !== null} onEnter={openMenu} onLeave={scheduleClose} />}
           {search && <SearchOverlay index={index} taleIndex={taleIndex} popular={popular} onClose={closeSearch} />}
         </header>
       </div>

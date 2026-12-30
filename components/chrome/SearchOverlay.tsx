@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, useTransition, type FormEvent, type MouseEvent } from "react";
 import type { ScentIndexEntry } from "@/lib/catalogue";
-import { searchIndex } from "@/lib/search";
+import { GIFT_ANSWER, isGiftSearch, matchesQuery, searchIndex } from "@/lib/search";
 import { track } from "@/lib/client/analytics";
 import { InspiredBy } from "@/components/product/InspiredBy";
 import { LineLabel } from "@/components/product/LineLabel";
@@ -86,10 +86,8 @@ export function SearchOverlay({ index, taleIndex, popular, onClose }: { index: S
 
   const all = useMemo(() => searchIndex(index, term, index.length), [index, term]);
   const none = typed && all.length === 0;
-  const tales = useMemo(() => {
-    const t = term.toLowerCase();
-    return t.length < 2 ? [] : taleIndex.filter((x) => x.title.toLowerCase().includes(t) || x.handle.includes(t)).slice(0, 3);
-  }, [taleIndex, term]);
+  const gift = none && isGiftSearch(term);
+  const tales = useMemo(() => (term.length < 2 ? [] : taleIndex.filter((x) => matchesQuery(`${x.title} ${x.handle}`, term)).slice(0, 3)), [taleIndex, term]);
   // The hint names a real original from the catalogue, never an invented one, and only once enough scents name one.
   const example = useMemo(() => {
     const originals = index.filter((e) => e.inspiredBy);
@@ -217,7 +215,18 @@ export function SearchOverlay({ index, taleIndex, popular, onClose }: { index: S
                 </ul>
               </>
             )}
-            {none && (
+            {gift && (
+              <div className="flex flex-col gap-6">
+                <div>
+                  <p className="display-m !text-[22px]">{GIFT_ANSWER}</p>
+                  <Link href="/finder" replace onClick={follow("/finder")} className="btn mt-4">
+                    Take the scent finder
+                  </Link>
+                </div>
+                {starters}
+              </div>
+            )}
+            {none && !gift && (
               <div className="flex flex-col gap-6">
                 <div>
                   {/* The term may be an original or a feeling rather than a scent's name, so the miss reads as ours, with a way on that never depends on WhatsApp. */}
