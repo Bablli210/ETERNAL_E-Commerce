@@ -4,7 +4,7 @@ import { findInvite } from "@/lib/reviews/invites";
 import { saveReviews, type PublishChoice } from "@/lib/reviews/store";
 import type { ReviewError } from "./copy";
 
-export type ReviewState = { ok: true } | { error: ReviewError } | null;
+export type ReviewState = { ok: true; trial?: true } | { error: ReviewError } | null;
 
 const MAX_TEXT = 1500;
 const clean = (v: FormDataEntryValue | null, max: number) => (typeof v === "string" ? v.replace(/\r\n/g, "\n").trim().slice(0, max) : "");
@@ -25,6 +25,9 @@ export async function sendReview(_: ReviewState, fd: FormData): Promise<ReviewSt
     if (publish !== "name" && publish !== "anonymous" && publish !== "no") return { error: "publish" };
     const name = publish === "name" ? clean(fd.get("name"), 40).replace(/\s+/g, " ") : null;
     if (name === "") return { error: "name" };
+
+    // Previews have no store: the house can walk through the page there, and is told that nothing was kept.
+    if (invite.test && process.env.VERCEL_ENV === "preview") return { ok: true, trial: true };
 
     const lang = fd.get("lang") === "en" ? "en" : "ar";
     await saveReviews(rows.map((r) => ({ id: `${invite.id}.${r.handle}`, ...r, publish: publish as PublishChoice, name, lang, rewarded: true as const, test: invite.test })));

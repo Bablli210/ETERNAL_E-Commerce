@@ -38,6 +38,7 @@ export function ReviewForm({ code, lang, items }: { code: string; lang: Lang; it
           {t.thanks}
         </h1>
         <p className="body-l mt-5 text-ash">{t.after}</p>
+        {"trial" in state && <p className="mt-5 border border-gold-text bg-paper px-4 py-3 text-[15px]">{t.trial}</p>}
         <Link href="/shop" className="btn mt-8">
           {t.shop}
         </Link>
