@@ -7,7 +7,7 @@ import { CONSENT_MAX_AGE, VISITOR_COOKIE, VISITOR_ID, consentFromCookieHeader } 
  * Meta Conversions API: the server copy of a browser pixel event. The browser
  * sends the same event id it gave the pixel, so Meta keeps one of the pair.
  * Off unless NEXT_PUBLIC_META_PIXEL_ID and META_CAPI_TOKEN are both set, and the
- * visitor has said yes to marketing cookies.
+ * visitor has not turned marketing cookies off.
  * Purchase is not sent from here; Shopify's Facebook & Instagram channel owns it.
  */
 const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID;
@@ -18,7 +18,7 @@ const VERSION = process.env.META_GRAPH_VERSION || "v26.0";
  * them like any other event, so it never keeps test traffic out; leave META_CAPI_TOKEN unset on Preview for that.
  */
 const TEST_CODE = process.env.META_TEST_EVENT_CODE || undefined;
-const ALLOWED = new Set(["ViewContent", "AddToCart"]);
+const ALLOWED = new Set(["ViewContent", "AddToCart", "ViewCart", "CheckoutClick"]);
 const MAX_QTY = 10;
 const MAX_ITEMS = 20;
 
@@ -77,6 +77,7 @@ function cleanCustomData(raw: unknown): Record<string, unknown> | null {
     currency: "EGP",
   };
   if (typeof d.content_name === "string" && d.content_name) out.content_name = d.content_name.slice(0, 100);
+  if (typeof d.content_category === "string" && d.content_category) out.content_category = d.content_category.slice(0, 100);
   if (typeof d.source === "string" && /^[a-z_]{1,32}$/.test(d.source)) out.source = d.source;
   return out;
 }
@@ -84,8 +85,8 @@ function cleanCustomData(raw: unknown): Record<string, unknown> | null {
 export async function POST(req: Request) {
   if (!PIXEL || !TOKEN) return new NextResponse(null, { status: 204 });
   if (!sameOrigin(req)) return new NextResponse(null, { status: 403 });
-  // Only for a visitor who said yes to marketing (lib/consent.ts); the browser checks too, this is the server's own check.
-  if (!consentFromCookieHeader(req.headers.get("cookie"))?.marketing) return new NextResponse(null, { status: 204 });
+  // Never for a visitor who turned marketing off (lib/consent.ts); the browser checks too, this is the server's own check.
+  if (!consentFromCookieHeader(req.headers.get("cookie")).marketing) return new NextResponse(null, { status: 204 });
   let body: Body;
   try {
     body = (await req.json()) as Body;

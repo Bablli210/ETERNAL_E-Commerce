@@ -6,11 +6,14 @@ import { useReportWebVitals } from "next/web-vitals";
 import { useEffect, useRef } from "react";
 import { Analytics as VercelAnalytics } from "@vercel/analytics/next";
 import { captureAttribution } from "@/lib/client/attribution";
-import { ensureQueues, inApp, pageType, replayPending, takeInitPageView, trackVital } from "@/lib/client/analytics";
+import { ensureQueues, inApp, pageType, takeInitPageView, track, trackVital } from "@/lib/client/analytics";
 import { allowed, useConsent } from "@/lib/client/consent";
 
 const PIXEL = process.env.NEXT_PUBLIC_META_PIXEL_ID;
 const GA4 = process.env.NEXT_PUBLIC_GA4_ID;
+/** How long the shop is on screen, over the visit's pages, before the visit counts as engaged. */
+const ENGAGED_SECONDS = 45;
+const ENGAGED_KEY = "eternal.engaged.v1";
 /** Vercel Web Analytics: cookieless page views the team dashboard reads. Set to 1 once Analytics is enabled on the Vercel project. */
 const VERCEL = process.env.NEXT_PUBLIC_VERCEL_ANALYTICS === "1";
 
@@ -18,16 +21,14 @@ const gaPageView = (pathname: string) =>
   window.gtag?.("event", "page_view", { page_location: window.location.href, page_path: pathname, page_type: pageType(pathname), in_app: inApp() });
 
 /**
- * Loads the Meta Pixel and GA4 libraries when their IDs are set and the
- * visitor has said yes to them (marketing for the pixels, analytics for GA4 and
- * Vercel Web Analytics; components/analytics/ConsentBanner.tsx asks). Their
+ * Loads the Meta Pixel and GA4 libraries when their IDs are set, from the
+ * first visit, unless the visitor turned them off in Cookie settings (marketing
+ * for the pixels, analytics for GA4 and Vercel Web Analytics). Their
  * command queues, with init and the first PageView, come from ensureQueues,
  * which also loads the TikTok pixel (NEXT_PUBLIC_TIKTOK_PIXEL_ID) itself.
- * Also stores the landing campaign for checkout, and sends a page view on
- * every client navigation, and once more at the moment a purpose is allowed,
- * so the page the visitor said yes on is counted, with the events that
- * waited for the answer. Each library counts a page once, however the yes
- * arrives (this tab's banner, or another tab's, noticed on focus).
+ * Also stores the landing campaign for checkout, reports an engaged visit
+ * once, and sends a page view on every client navigation, and once more when a
+ * purpose is turned back on. Each library counts a page once.
  */
 export function Analytics() {
   // A buyer's review page has their personal code in its address, so it is never reported anywhere.
@@ -70,7 +71,7 @@ function Tracking() {
     pageView(pathname);
   }, [pathname]);
 
-  // An answer given while on this page: load what it allows, count this page for it, and send what waited.
+  // A purpose turned back on while on this page: load its libraries and count this page for it.
   const analytics = consent !== "pending" && Boolean(consent?.analytics);
   const marketing = consent !== "pending" && Boolean(consent?.marketing);
   const before = useRef<{ analytics: boolean; marketing: boolean } | null>(null);
@@ -80,8 +81,25 @@ function Tracking() {
     before.current = { analytics, marketing };
     if (!was) return;
     if ((analytics && !was.analytics) || (marketing && !was.marketing)) pageView(window.location.pathname);
-    if (consent) replayPending();
   }, [consent, analytics, marketing]);
+
+  useEffect(() => {
+    const STEP = 5;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const seconds = Number(window.sessionStorage.getItem(ENGAGED_KEY) ?? 0) + STEP;
+        // Kept past the mark, so the visit is reported once.
+        if (seconds > ENGAGED_SECONDS) return window.clearInterval(timer);
+        window.sessionStorage.setItem(ENGAGED_KEY, String(seconds));
+        if (seconds === ENGAGED_SECONDS) track({ name: "engaged_visit", seconds });
+      } catch {
+        /* blocked storage: engaged visits are simply not reported */
+        window.clearInterval(timer);
+      }
+    }, STEP * 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   return (
     <>

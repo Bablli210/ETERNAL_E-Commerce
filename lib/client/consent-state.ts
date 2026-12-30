@@ -1,6 +1,6 @@
 "use client";
 
-import { CONSENT_COOKIE, CONSENT_MAX_AGE, VISITOR_COOKIE, VISITOR_ID, cookieValues, latestConsent, type Consent } from "@/lib/consent";
+import { CONSENT_COOKIE, CONSENT_MAX_AGE, DEFAULT_CONSENT, VISITOR_COOKIE, VISITOR_ID, cookieValues, latestConsent, type Consent } from "@/lib/consent";
 
 /**
  * Reading the visitor's cookie choice in the browser. Kept apart from
@@ -9,15 +9,15 @@ import { CONSENT_COOKIE, CONSENT_MAX_AGE, VISITOR_COOKIE, VISITOR_ID, cookieValu
  */
 export const readCookie = (name: string) => (typeof document === "undefined" ? null : (cookieValues(document.cookie, name)[0] ?? null));
 
-/** The current choice, or null while the visitor has not chosen. Of two copies (host and root domain), the newer. */
-export const readConsent = (): Consent | null => (typeof document === "undefined" ? null : latestConsent(cookieValues(document.cookie, CONSENT_COOKIE)));
+/** The current choice, or the default (all on) while the visitor has not chosen; null on the server. Of two copies (host and root domain), the newer. */
+export const readConsent = (): Consent | null => (typeof document === "undefined" ? null : (latestConsent(cookieValues(document.cookie, CONSENT_COOKIE)) ?? DEFAULT_CONSENT));
 
-/** True only when the visitor said yes to this purpose. */
+/** True unless the visitor turned this purpose off. */
 export const allowed = (purpose: "analytics" | "marketing") => Boolean(readConsent()?.[purpose]);
 
 /**
  * This browser's random id for Meta's external_id (lib/consent.ts), made on
- * first use; null without a yes to marketing, or where it cannot be kept.
+ * first use; null when marketing is off, or where it cannot be kept.
  * app/api/meta sets the same value again, so Safari keeps it its full time.
  */
 export function visitorId(): string | null {

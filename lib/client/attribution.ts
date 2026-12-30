@@ -12,14 +12,12 @@ import { readConsent } from "./consent-state";
  * ?discount=CODE in the ad link is kept the same way and applied at checkout.
  *
  * The ad click ids (fbclid, gclid, ttclid) identify the visitor to the ad
- * network, so they are only kept with a yes to marketing (lib/consent.ts).
- * Before the visitor has chosen, the touch is kept without them and the
- * click waits in this tab's session storage: a yes adopts it, a no forgets
- * it. The referrer is kept as its site only (https://www.instagram.com).
+ * network, so they are not kept once the visitor turns marketing off
+ * (lib/consent.ts). The referrer is kept as its site only (https://www.instagram.com).
  */
 const FIRST = "eternal.attr.first.v1";
 const LAST = "eternal.attr.last.v1";
-/** The click waiting for the cookie choice, in session storage. */
+/** A click that waited for the old consent banner's answer, in session storage; only tabs open since then still hold one. */
 const HELD = "eternal.attr.held.v1";
 /** When this browser first saw the finder profile now stored, for a profile written without a time. */
 const QUIZ_SEEN = "eternal.quiz.seen.v1";
@@ -92,17 +90,6 @@ export function captureAttribution() {
   const touch: Touch = { ...found, landing: url.pathname, referrer: referrerSite(), at: Date.now() };
   const consent = readConsent();
   if (!consent?.marketing && hasClick(found)) {
-    // No choice yet: the whole touch waits in this tab for the banner's answer (the same click seen again keeps its first time).
-    if (!consent) {
-      const held = readHeld();
-      if (!held || PARAMS.some((p) => (held[p] ?? "") !== (found[p] ?? ""))) {
-        try {
-          window.sessionStorage.setItem(HELD, JSON.stringify(touch));
-        } catch {
-          /* blocked storage: the click is simply not kept */
-        }
-      }
-    }
     for (const p of CLICK_IDS) delete found[p];
     if (!Object.keys(found).length) return;
   }
@@ -241,7 +228,7 @@ export function checkoutAttributes(): { key: string; value: string }[] {
   if (/Instagram|FBAN|FBAV|musical_ly|BytedanceWebview|TikTok/i.test(ua)) out.push({ key: "in_app", value: /Instagram/i.test(ua) ? "instagram" : /FBAN|FBAV/i.test(ua) ? "facebook" : "tiktok" });
   const last = lastTouch();
   const first = read(FIRST, 30 * DAY);
-  // Ad click ids identify the visitor to the ad network, so they go with the order only after a yes to marketing.
+  // Ad click ids identify the visitor to the ad network, so they go with the order only while marketing is on.
   const marketing = Boolean(readConsent()?.marketing);
   if (last) {
     for (const p of PARAMS) if (last[p] && (marketing || !CLICK_IDS.has(p))) out.push({ key: p, value: last[p]!.slice(0, 200) });

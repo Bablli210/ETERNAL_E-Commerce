@@ -3,28 +3,22 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { cookiePurposes } from "@/content/cookies";
-import { checkoutFollows, configureConsent, onConsentOpen, readConsent, saveConsent, syncCheckoutOnce, useConsent, type ConsentSettings } from "@/lib/client/consent";
+import { checkoutFollows, configureConsent, onConsentOpen, readConsent, saveConsent, syncCheckoutOnce, type ConsentSettings } from "@/lib/client/consent";
 
 /**
- * The cookie choice, asked once and kept 180 days (lib/consent.ts). It shows
- * after the page has loaded, fixed to the bottom, so it never moves the page
- * or delays its first paint; it sits first in the page's order after the skip
- * link, so keyboard and screen-reader users meet it first, and it publishes its
- * height (--consent-h) so a focused field is never scrolled under it. Saying no
- * is as easy as saying yes: both buttons sit side by side at the same size.
- * "Choose for myself" opens one switch per purpose. The footer's Cookie
- * settings opens it again with the switches set to the current choice.
+ * Cookie settings: one switch per purpose, opened from the footer or the help
+ * page and never by itself (measurement is on until the visitor turns it off,
+ * lib/consent.ts). It is fixed to the bottom, so it never moves the page, and
+ * publishes its height (--consent-h) so a focused field is never scrolled under
+ * it. Turning everything off is one button.
  */
 export function ConsentBanner(props: ConsentSettings) {
   useState(() => configureConsent(props));
-  const consent = useConsent();
-  const [reopened, setReopened] = useState(false);
-  const [details, setDetails] = useState(false);
+  const [open, setOpen] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [marketing, setMarketing] = useState(false);
   const box = useRef<HTMLElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
-  const firstSwitch = useRef<HTMLInputElement>(null);
   const opener = useRef<HTMLElement | null>(null);
   const id = useId();
 
@@ -40,15 +34,12 @@ export function ConsentBanner(props: ConsentSettings) {
         opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
         setAnalytics(Boolean(c?.analytics));
         setMarketing(Boolean(c?.marketing));
-        setDetails(true);
-        setReopened(true);
+        setOpen(true);
         // Opened from a link: bring keyboard and screen-reader focus to it.
         window.requestAnimationFrame(() => title.current?.focus());
       }),
     [],
   );
-
-  const open = consent !== "pending" && (!consent || reopened);
 
   // The room it takes at the bottom (its height and the gap below it on desktop), for the page's padding (app/styles/chrome.css).
   useEffect(() => {
@@ -69,8 +60,7 @@ export function ConsentBanner(props: ConsentSettings) {
 
   const done = (choice: { analytics: boolean; marketing: boolean }) => {
     saveConsent(choice);
-    setReopened(false);
-    setDetails(false);
+    setOpen(false);
     // Focus goes back where it came from, or to the page, never to nowhere.
     const back = opener.current;
     opener.current = null;
@@ -85,11 +75,6 @@ export function ConsentBanner(props: ConsentSettings) {
     });
   };
 
-  const choose = () => {
-    setDetails(true);
-    window.requestAnimationFrame(() => firstSwitch.current?.focus());
-  };
-
   return (
     <section
       ref={box}
@@ -99,23 +84,21 @@ export function ConsentBanner(props: ConsentSettings) {
     >
       <p className="eyebrow text-ash">Cookies</p>
       <h2 id={`${id}-title`} ref={title} tabIndex={-1} className="mt-1 font-serif text-[22px] font-semibold leading-tight outline-none lg:text-[24px]">
-        A few cookies, if you agree
+        Cookie settings
       </h2>
       <p className="mt-2 text-[14px] leading-snug text-ash">
-        We use cookies and similar technologies. Strictly necessary cookies keep the site working. With your consent, we and our partners also use them for analytics
-        and personalised advertising. No personal data is shared for these purposes unless you accept, and you can withdraw your consent at any time.{" "}
+        We use cookies and similar technologies. Strictly necessary cookies keep the site working. We and our partners also use them for analytics and personalised
+        advertising, unless you turn them off here.{" "}
         <Link href="/help#privacy" className="lnk whitespace-nowrap text-night">
           Cookie and privacy information
         </Link>
       </p>
 
-      {details && (
         <fieldset className="mt-4 flex flex-col gap-3 border-t border-dune pt-3">
           <legend className="sr-only">Choose which cookies to allow</legend>
           <Purpose id={`${id}-necessary`} label={cookiePurposes.necessary.label} checked disabled note={cookiePurposes.necessary.note} />
           <Purpose
             id={`${id}-analytics`}
-            ref={firstSwitch}
             label={cookiePurposes.analytics.label}
             checked={analytics}
             onChange={setAnalytics}
@@ -129,34 +112,21 @@ export function ConsentBanner(props: ConsentSettings) {
             note={`${cookiePurposes.marketing.note} ${checkoutFollows() ? "Checkout follows the same choice." : "Checkout is operated by our e-commerce platform provider under its own cookie settings."}`}
           />
         </fieldset>
-      )}
 
       <div className="mt-4 grid grid-cols-2 gap-2">
         <button type="button" className="btn btn-secondary btn-sm" onClick={() => done({ analytics: false, marketing: false })}>
           Only necessary
         </button>
-        {details ? (
-          <button type="button" className="btn btn-sm" onClick={() => done({ analytics, marketing })}>
-            Save my choice
-          </button>
-        ) : (
-          <button type="button" className="btn btn-sm" onClick={() => done({ analytics: true, marketing: true })}>
-            Accept all
-          </button>
-        )}
-      </div>
-      {!details && (
-        <button type="button" className="mt-2 inline-flex min-h-11 items-center text-[13px] text-night" onClick={choose}>
-          <span className="lnk">Choose for myself</span>
+        <button type="button" className="btn btn-sm" onClick={() => done({ analytics, marketing })}>
+          Save my choice
         </button>
-      )}
+      </div>
     </section>
   );
 }
 
 function Purpose({
   id,
-  ref,
   label,
   note,
   checked,
@@ -164,7 +134,6 @@ function Purpose({
   onChange,
 }: {
   id: string;
-  ref?: React.Ref<HTMLInputElement>;
   label: string;
   note: string;
   checked: boolean;
@@ -175,7 +144,6 @@ function Purpose({
     <div className="flex items-start gap-3">
       <input
         id={id}
-        ref={ref}
         type="checkbox"
         role="switch"
         checked={checked}

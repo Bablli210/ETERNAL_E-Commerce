@@ -1,16 +1,14 @@
 "use client";
 
-import { allowed, readConsent, visitorId } from "./consent-state";
+import { allowed, visitorId } from "./consent-state";
 import { lastTouch } from "./attribution";
 
 /**
  * One call site for every funnel event. Each event goes to the data layer
  * (for Tag Manager), to the Meta Pixel, the TikTok pixel and GA4 when those are
  * installed (components/analytics/Analytics.tsx loads them from env IDs) and the
- * visitor has said yes to them (lib/client/consent.ts: GA4 needs analytics, the
- * pixels and their server copies need marketing), and is a no-op otherwise. An event that
- * fires before the visitor has chosen (the product page's view_item, on
- * landing) waits in this page for the answer: a yes sends it, a no drops it.
+ * visitor has not turned them off (lib/client/consent.ts: GA4 follows analytics,
+ * the pixels and their server copies follow marketing), and is a no-op otherwise.
  * Purchase is not sent from here: it happens on Shopify's checkout, where the
  * Facebook & Instagram, TikTok and Google channels fire it with the same IDs.
  */
@@ -42,11 +40,13 @@ type Event =
   | { name: "search"; term: string; results?: number }
   | { name: "finder_start" }
   | { name: "finder_step"; step: number; question: string; answer: string }
-  | { name: "finder_complete"; answers: string; matches: string[] }
+  | { name: "finder_complete"; answers: string; matches: string[]; items?: AnalyticsItem[] }
   | { name: "generate_lead"; method: string }
   /** An email left for a sold-out product; item: "mystery-box-him" or "mystery-box-her". Never carries the email. */
   | { name: "restock_signup"; item: string }
-  /** Small interaction signals, sent to the data layer and GA4 only. */
+  /** Sent once a visit, after ENGAGED_SECONDS of the shop on screen (components/analytics/Analytics.tsx). GA4 measures its own. */
+  | { name: "engaged_visit"; seconds: number }
+  /** Small interaction signals, sent to the data layer and GA4 (filters and sample picks to Meta too). */
   | { name: "ui"; action: "faq_open" | "gallery_swipe" | "sheet_open" | "filter_apply" | "whatsapp_click" | "not_found" | "checkout_error" | "sample_pick"; label?: string };
 
 declare global {
@@ -212,6 +212,8 @@ const metaPayload = (items: AnalyticsItem[]) => ({
   content_type: "product",
   contents: items.map((i) => ({ id: contentId(i), quantity: i.quantity ?? 1, item_price: i.price })),
   content_name: items.length === 1 ? items[0].name : undefined,
+  // The scent's line (for her, for him, unisex), when every item shares it.
+  content_category: items[0]?.category && items.every((i) => i.category === items[0].category) ? items[0].category : undefined,
   num_items: items.reduce((n, i) => n + (i.quantity ?? 1), 0),
   value: value(items),
   currency: CURRENCY,
@@ -249,8 +251,7 @@ function capi(eventName: string, eventId: string, customData: Record<string, unk
 /**
  * The server half of the TikTok pixel (app/api/tiktok, the Events API): the
  * same event and id, so TikTok keeps one of the pair. It carries the ad click
- * id the visitor landed with, which the pixel misses when it loads only after
- * the cookie banner is answered. On only when NEXT_PUBLIC_TIKTOK_EVENTS=1.
+ * id the visitor landed with. On only when NEXT_PUBLIC_TIKTOK_EVENTS=1.
  */
 function tiktokServer(eventName: string, eventId: string, properties: Record<string, unknown>, sourceUrl: string) {
   if (process.env.NEXT_PUBLIC_TIKTOK_EVENTS !== "1" || typeof navigator === "undefined" || !navigator.sendBeacon || !allowed("marketing")) return;
@@ -274,55 +275,27 @@ export function trackVital(metric: { name: string; value: number; id: string; ra
 
 const eventId = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : String(Date.now() + Math.random()));
 
-/** Events from before the visitor's choice, with their ids and pages, until the banner is answered. */
-type Held = { e: Event; id: string; url: string };
-const held: Held[] = [];
-const MAX_HELD = 30;
-
 export function track(e: Event) {
   if (typeof window === "undefined") return;
   try {
     ensureQueues();
     const id = eventId();
     window.dataLayer = window.dataLayer ?? [];
-    send(e, id, window.location.href, false);
-    if ((PIXEL || TIKTOK || GA4) && readConsent() === null && held.length < MAX_HELD) held.push({ e, id, url: window.location.href });
+    send(e, id, window.location.href);
   } catch {
     /* analytics must never break the page */
   }
 }
 
-/**
- * The banner was answered: what waited goes to whichever library the answer
- * allows, with its original id (the data layer already has it), and the rest
- * is dropped. GA4 and the Conversions API copy keep the page the event
- * happened on; the pixel has no per-event page, so it reports the page the
- * visitor said yes on. Called once the libraries' queues exist.
- */
-export function replayPending() {
-  const events = held.splice(0);
-  if (!readConsent()) return;
-  for (const h of events) {
-    try {
-      send(h.e, h.id, h.url, true);
-    } catch {
-      /* never break the page */
-    }
-  }
-}
+/** Lists already reported to Meta in this page load: filtering and "Show all" change the cards, not the interest. */
+const listsSeen = new Set<string>();
 
-/** One event to the data layer (unless replayed), GA4 and the pixels; ga(), meta() and tiktok() check the choice. */
-function send(e: Event, id: string, url: string, replay: boolean) {
+/** One event to the data layer, GA4 and the pixels; ga(), meta() and tiktok() check the choice. */
+function send(e: Event, id: string, url: string) {
   const fbq = meta();
   const ttq = tiktok();
-  const g = ga();
-  // A replayed event keeps the page it happened on in GA4 (the pixel stamps the current page), and is already in the data layer.
-  const gtag = g ? (cmd: string, name: string, params?: Record<string, unknown>) => (replay ? g(cmd, name, { ...params, page_location: url }) : params ? g(cmd, name, params) : g(cmd, name)) : undefined;
-  const dataLayer = {
-    push: (o: Record<string, unknown>) => {
-      if (!replay) window.dataLayer!.push(o);
-    },
-  };
+  const gtag = ga();
+  const dataLayer = window.dataLayer!;
 
   switch (e.name) {
     case "view_item":
@@ -351,7 +324,10 @@ function send(e: Event, id: string, url: string, replay: boolean) {
         ttq?.track(name, tt, { event_id: id });
         if (ttq) tiktokServer(name, id, tt, url);
       } else {
-        fbq?.("trackCustom", custom[e.name as keyof typeof custom], metaPayload(e.items), { eventID: id });
+        const name = custom[e.name as keyof typeof custom];
+        const payload = metaPayload(e.items);
+        fbq?.("trackCustom", name, payload, { eventID: id });
+        if (e.name !== "remove_from_cart") capi(name, id, payload, url);
         if (e.name === "begin_checkout") ttq?.track("CheckoutClick", tiktokPayload(e.items), { event_id: id });
       }
       break;
@@ -361,8 +337,17 @@ function send(e: Event, id: string, url: string, replay: boolean) {
       dataLayer.push({ ecommerce: null });
       dataLayer.push({ event: e.name, event_id: id, ecommerce });
       gtag?.("event", e.name, ecommerce);
+      // What the visitor browses, for Meta's audiences: the list and its first ten scents, with the catalogue's ids.
+      if (fbq && !listsSeen.has(e.list)) {
+        listsSeen.add(e.list);
+        fbq("trackCustom", "ViewCategory", { content_category: e.list, content_ids: e.items.slice(0, 10).map(contentId), content_type: "product" }, { eventID: id });
+      }
       break;
     }
+    case "engaged_visit":
+      dataLayer.push({ event: "engaged_visit", event_id: id, seconds: e.seconds });
+      fbq?.("trackCustom", "EngagedVisit", { seconds: e.seconds }, { eventID: id });
+      break;
     case "select_item": {
       const ecommerce = { item_list_name: e.list, items: ga4Items([e.item]).map((i) => ({ ...i, index: e.index })) };
       dataLayer.push({ ecommerce: null });
@@ -377,11 +362,13 @@ function send(e: Event, id: string, url: string, replay: boolean) {
     case "ui":
       dataLayer.push({ event: e.action, event_id: id, label: e.label });
       gtag?.("event", e.action, { label: e.label });
+      if (e.action === "filter_apply") fbq?.("trackCustom", "FilterScents", { filters: e.label }, { eventID: id });
+      if (e.action === "sample_pick") fbq?.("trackCustom", "SamplePick", { content_name: e.label }, { eventID: id });
       break;
     case "search":
       dataLayer.push({ event: "search", event_id: id, search_term: e.term, results: e.results });
       gtag?.("event", "search", { search_term: e.term, results: e.results });
-      fbq?.("track", "Search", { search_string: e.term }, { eventID: id });
+      fbq?.("track", "Search", { search_string: e.term, results: e.results }, { eventID: id });
       ttq?.track("Search", { search_string: e.term }, { event_id: id });
       break;
     case "finder_start":
@@ -392,7 +379,7 @@ function send(e: Event, id: string, url: string, replay: boolean) {
     case "finder_complete":
       dataLayer.push({ event: "finder_complete", event_id: id, answers: e.answers, matches: e.matches });
       gtag?.("event", "finder_complete", { answers: e.answers, matches: e.matches.join(",") });
-      fbq?.("trackCustom", "FinderComplete", { answers: e.answers, matches: e.matches }, { eventID: id });
+      fbq?.("trackCustom", "FinderComplete", { answers: e.answers, matches: e.matches, ...(e.items?.length ? { content_ids: e.items.map(contentId), content_type: "product" } : {}) }, { eventID: id });
       break;
     case "restock_signup":
       dataLayer.push({ event: "restock_signup", event_id: id, item: e.item });

@@ -5,15 +5,16 @@
  * this choice itself, and a note of which campaign brought the visitor):
  * analytics (GA4, Vercel Web Analytics) and marketing (Meta's pixel and its
  * Conversions API copy, Google's ad signals, the ad-click ids that travel with
- * an order, and the same at Shopify checkout once it can be told). Nothing that
- * identifies the visitor to Meta or Google is set or sent from this site until
- * they say yes to that purpose.
- * Egypt's Personal Data Protection Law (151/2020) asks for that consent first.
+ * an order, and the same at Shopify checkout once it can be told). Both are on
+ * from the first visit (DEFAULT_CONSENT): the owner removed the consent banner
+ * on 2026-12-30, knowing what Egypt's Personal Data Protection Law (151/2020)
+ * asks. The footer's Cookie settings turns either off, and a no is always kept.
  *
  * Stored in the first-party cookie `eternal_consent` as "1.<a>.<m>.<ms>":
  * version, analytics 0/1, marketing 0/1 and when it was given. Kept 180 days
- * (set by the server, /api/consent, so Safari keeps it too), then the banner
- * asks again. Should two copies exist (one per domain scope), the newer wins.
+ * (set by the server, /api/consent, so Safari keeps it too); a no is renewed on
+ * each visit, so it does not lapse into the default while the visitor keeps
+ * coming. Should two copies exist (one per domain scope), the newer wins.
  */
 export const CONSENT_COOKIE = "eternal_consent";
 export const CONSENT_MAX_AGE = 180 * 86_400;
@@ -21,6 +22,10 @@ const VERSION = "1";
 const FORMAT = /^1\.[01]\.[01]\.\d{10,14}$/;
 
 export type Consent = { analytics: boolean; marketing: boolean; at: number };
+
+/** What applies until a visitor chooses in Cookie settings. at: 0 marks it as nobody's choice; it is never stored. */
+export const DEFAULT_CONSENT: Consent = { analytics: true, marketing: true, at: 0 };
+export const isChoice = (c: Consent) => c.at > 0;
 
 /** Anything that is not exactly the stored format counts as no choice. */
 export function parseConsent(raw: string | null | undefined): Consent | null {
@@ -48,8 +53,8 @@ export const cookieValues = (header: string | null | undefined, name: string) =>
     .filter((c) => c.startsWith(`${name}=`))
     .map((c) => c.slice(name.length + 1));
 
-/** The choice read from a Cookie header, for the server routes. */
-export const consentFromCookieHeader = (header: string | null | undefined): Consent | null => latestConsent(cookieValues(header, CONSENT_COOKIE));
+/** The choice read from a Cookie header, or the default, for the server routes. */
+export const consentFromCookieHeader = (header: string | null | undefined): Consent => latestConsent(cookieValues(header, CONSENT_COOKIE)) ?? DEFAULT_CONSENT;
 
 /**
  * The root a cookie should be set on for this host: COOKIE_DOMAIN (".myeternal.net")
@@ -76,8 +81,7 @@ export function checkoutFollowsChoice(host: string, cookieDomain: string | null 
 }
 
 /**
- * A random id for this browser, made and kept only after a yes to marketing and
- * dropped on a no. The pixel and its server copy both send it to Meta as
+ * A random id for this browser, kept while marketing is on and dropped on a no. The pixel and its server copy both send it to Meta as
  * external_id, so Meta can tell that two visits are the same browser. It holds
  * nothing about the person. Already in the shape of a SHA-256 hash, so the
  * pixel and the Conversions API pass on the same value.

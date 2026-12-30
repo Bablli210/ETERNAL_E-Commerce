@@ -153,7 +153,13 @@ export function Finder({
     track({ name: "finder_step", step: now.step + 1, question: question.id, answer: picked.join(",") });
     if (now.step === total - 1) {
       const profile = profileOf(now.answers);
-      track({ name: "finder_complete", answers: profile, matches: rankMatches(index, now.answers, 3).map((m) => m.entry.handle) });
+      const best = rankMatches(index, now.answers, 3).map((m) => m.entry);
+      track({
+        name: "finder_complete",
+        answers: profile,
+        matches: best.map((e) => e.handle),
+        items: best.map((e) => ({ productId: e.productId, variantId: e.bottle?.numericId ?? e.productId, name: e.title, price: parseFloat(e.price.amount) })),
+      });
       // With the time it was given, so attribution can let it expire (lib/finder.ts readQuizProfile).
       writeRaw(QUIZ_PROFILE_KEY, quizProfileRecord(now.answers));
       if (composes()) setComposing(true);
