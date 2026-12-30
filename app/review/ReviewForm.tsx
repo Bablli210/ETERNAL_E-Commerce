@@ -19,7 +19,7 @@ export function ReviewForm({ code, lang, items }: { code: string; lang: Lang; it
 
   useEffect(() => {
     if (sent) {
-      window.scrollTo({ top: 0 });
+      window.scrollTo({ top: 0, behavior: "instant" });
       done.current?.focus({ preventScroll: true });
     }
   }, [sent]);
