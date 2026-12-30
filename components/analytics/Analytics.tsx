@@ -30,6 +30,11 @@ const gaPageView = (pathname: string) =>
  * arrives (this tab's banner, or another tab's, noticed on focus).
  */
 export function Analytics() {
+  // A buyer's review page has their personal code in its address, so it is never reported anywhere.
+  return usePathname() === "/review" ? null : <Tracking />;
+}
+
+function Tracking() {
   const pathname = usePathname();
   const consent = useConsent();
   const counted = useRef({ ga: "", meta: "", tiktok: "" });
