@@ -14,6 +14,8 @@ export type Invite = {
   /** Stands for the code in stored reviews, so the code itself is never kept. */
   id: string;
   handles: string[];
+  /** The house's own code for trying the page. */
+  test: boolean;
 };
 
 export async function findInvite(raw: unknown): Promise<Invite | null> {
@@ -27,6 +29,6 @@ export async function findInvite(raw: unknown): Promise<Invite | null> {
   const sealed = Buffer.from(entries[id], "base64url");
   const open = createDecipheriv("aes-256-gcm", key.subarray(16), sealed.subarray(0, 12));
   open.setAuthTag(sealed.subarray(12, 28));
-  const handles = JSON.parse(Buffer.concat([open.update(sealed.subarray(28)), open.final()]).toString("utf8")) as string[];
-  return { id, handles };
+  const bought = JSON.parse(Buffer.concat([open.update(sealed.subarray(28)), open.final()]).toString("utf8")) as Omit<Invite, "id">;
+  return { id, ...bought };
 }

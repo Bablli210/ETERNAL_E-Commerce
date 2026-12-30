@@ -20,6 +20,8 @@ export type Review = {
   lang: "ar" | "en";
   /** They were offered a discount for their time; wherever the review shows, that is said. */
   rewarded: true;
+  /** Sent with the house's own test code: never published. */
+  test: boolean;
   createdAt: string;
   updatedAt: string;
 };

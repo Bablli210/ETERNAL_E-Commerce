@@ -1,6 +1,7 @@
 /**
  * Turns a private { CODE: [product handle, …] } file into content/review-invites.json,
  * which is safe to commit: `node scripts/review-invites.mjs <private.json>`.
+ * A code that starts with TEST is the house's own: its reviews are marked as tests and never published.
  *
  * Each code goes through scrypt (slow on purpose: the codes are short). Half of
  * the result names the entry; the other half encrypts what that person bought.
@@ -22,7 +23,7 @@ for (const [code, handles] of codes) {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key.subarray(16), iv);
   // Padded, so the length does not hint at how many scents someone bought.
-  const body = Buffer.concat([cipher.update(JSON.stringify(handles).padEnd(400)), cipher.final()]);
+  const body = Buffer.concat([cipher.update(JSON.stringify({ handles, test: code.startsWith("TEST") }).padEnd(400)), cipher.final()]);
   entries[key.subarray(0, 16).toString("base64url")] = Buffer.concat([iv, cipher.getAuthTag(), body]).toString("base64url");
 }
 const sorted = Object.fromEntries(Object.entries(entries).sort(([a], [b]) => (a < b ? -1 : 1)));

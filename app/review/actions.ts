@@ -27,7 +27,7 @@ export async function sendReview(_: ReviewState, fd: FormData): Promise<ReviewSt
     if (name === "") return { error: "name" };
 
     const lang = fd.get("lang") === "en" ? "en" : "ar";
-    await saveReviews(rows.map((r) => ({ id: `${invite.id}.${r.handle}`, ...r, publish: publish as PublishChoice, name, lang, rewarded: true as const })));
+    await saveReviews(rows.map((r) => ({ id: `${invite.id}.${r.handle}`, ...r, publish: publish as PublishChoice, name, lang, rewarded: true as const, test: invite.test })));
     return { ok: true };
   } catch (err) {
     console.error("[review] not saved:", err instanceof Error ? err.message : err);

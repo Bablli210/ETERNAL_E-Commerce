@@ -55,7 +55,7 @@ export default async function ReviewsPage() {
                     {r.text || "—"}
                   </td>
                   <td>
-                    {MAY[r.publish]}
+                    {r.test ? "Test, never published" : MAY[r.publish]}
                     {r.name && (
                       <span className="dash-hint block" dir="auto">
                         {r.name}
