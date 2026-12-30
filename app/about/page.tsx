@@ -74,7 +74,7 @@ export default async function AboutPage() {
   const methods = facts.paymentMethods.map((m) => (/cash/i.test(m) ? `${m.toLowerCase()}${facts.codFee ? ` (${lowerFirst(facts.codFee)})` : ""}` : m));
 
   const tryIt = [
-    facts.freeSamples && `Every bottle comes with a free ${site.sampleSizeMl} ml of another scent.`,
+    facts.freeSamples && `Every bottle comes with a free ${site.sampleSizeMl} ml of another scent. Pick it in your bag, or leave it to the house.`,
     box?.bottle?.availableForSale && `Not ready for a bottle? The mystery box holds three ${site.sampleSizeMl} ml scents chosen by the house, for ${formatMoney(box.bottle.price)}.`,
   ].filter((v): v is string => Boolean(v));
 
@@ -102,7 +102,7 @@ export default async function AboutPage() {
             image: "house-step-3",
             label: "A paper blotter strip held against a wrist",
             alt: "A paper blotter strip held against a wrist",
-            title: "You wear it before you choose.",
+            title: "You meet the next one free.",
             body: tryIt.join(" "),
           },
         ]
