@@ -424,7 +424,7 @@ export function TryBeforeYouCommit({ mysteryBox: box, everySampled }: { mysteryB
             <div className="relative">
               {box ? <h3 className="display-m">Not sure which is yours?</h3> : <h2 className="display-m">Not sure which is yours?</h2>}
               <p className="mt-2 max-w-[44ch] text-[15px] leading-relaxed text-dune">
-                Five quick questions, and the finder matches you to three scents from across the house
+                Four quick questions, and the finder matches you to three scents from across the house
                 {everySampled ? `, then lets you try all three as ${ml(site.sampleSizeMl)} before you choose a bottle.` : "."}
               </p>
             </div>

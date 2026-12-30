@@ -1,10 +1,11 @@
 import { families, familyOrder, familyStills } from "./taxonomy";
 
 /**
- * The scent finder: five questions, one per screen. Who sets the pool of
+ * The scent finder: four questions, one per screen. Who sets the pool of
  * scents; every other answer carries tags that lib/finder.ts matches against
- * each scent's tags, weighted by its question. Strength matches a scent's
- * sillage where Shopify or content/scents.ts gives one, else its tags.
+ * each scent's tags, weighted by its question. There is no question about
+ * strength: until the scents' sillage is measured, an answer would describe
+ * the visitor's wish, not the scent.
  * `sub` names the line next to its audience, because the three line names
  * differ by one letter. Each tile shows finder-<question>-<answer>, or the
  * images in `stills` (the notes question uses the Shop by scent stills).
@@ -16,8 +17,6 @@ export type FinderOption = {
   art: string;
   tags: string[];
   line?: "eterna" | "eterno" | "eternal";
-  /** Strength answers: the sillage band (1–10, whole numbers, both ends included) they stand for. */
-  sillage?: [number, number];
   stills?: string[];
   reason: string;
 };
@@ -80,19 +79,6 @@ export const finderQuestions: FinderQuestion[] = [
       { id: "marrakech-souk", label: "A Marrakech souk", art: "Spice cones, brass lanterns, smoke", tags: ["spicy", "amber", "smoky"], reason: "a Marrakech souk" },
       { id: "kyoto-garden", label: "A Kyoto garden", art: "Moss, blossom, a paper screen", tags: ["floral", "fruity", "powdery"], reason: "a Kyoto garden" },
       { id: "mountain-cabin", label: "A mountain cabin", art: "Cedar logs, a fire, wool", tags: ["woody", "smoky", "musky"], reason: "a mountain cabin" },
-    ],
-  },
-  {
-    id: "strength",
-    eyebrow: "Strength",
-    title: "How close should people stand?",
-    help: "Pick one. Projection is a choice, not a rating.",
-    max: 1,
-    weight: 1,
-    options: [
-      { id: "soft", label: "Close to the skin", art: "Linen weave", tags: ["musky", "powdery", "fresh"], sillage: [1, 4], reason: "worn close" },
-      { id: "present", label: "Arm’s length", art: "Frosted glass", tags: ["woody", "floral", "citrus"], sillage: [5, 7], reason: "arm’s length" },
-      { id: "loud", label: "Fills the room", art: "Resin and smoke", tags: ["amber", "sweet", "smoky", "spicy"], sillage: [8, 10], reason: "fills the room" },
     ],
   },
 ];

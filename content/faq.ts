@@ -69,7 +69,7 @@ export function faqEntries({ samples, boxInStock }: { samples: boolean; boxInSto
                 : boxInStock
                   ? ["Start small. The mystery box holds three 5 ml scents chosen by the house, so you can wear eternal before you choose a bottle."]
                   : []),
-              "The scent finder narrows the house to three matches in five questions.",
+              "The scent finder narrows the house to three matches in four questions.",
               // These answers also show on /help itself, so they point to the section by name, not to "our help page".
               returns ?? "If a bottle you ordered isn’t right, see Returns.",
             ]
@@ -88,7 +88,7 @@ export function faqEntries({ samples, boxInStock }: { samples: boolean; boxInSto
     {
       id: "choose",
       q: "How do I choose?",
-      a: "If you know a fragrance you love, search for it by name: if one of ours was inspired by it, it shows first. If not, the scent finder asks five questions and gives you three matches. Each line is made for someone: eterna for her, eterno for him, eternal unisex.",
+      a: "If you know a fragrance you love, search for it by name: if one of ours was inspired by it, it shows first. If not, the scent finder asks four questions and gives you three matches. Each line is made for someone: eterna for her, eterno for him, eternal unisex.",
       links: [finder, { label: "Search the scents", href: "/shop" }],
     },
   ];

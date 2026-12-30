@@ -11,8 +11,8 @@ import { site } from "@/content/site";
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 const base: Metadata = pageMeta({
-  title: "Scent finder — five questions, three matches",
-  description: "Answer five quick questions and get three scents from across the house, each with its price and one tap to add it. No sign-up.",
+  title: "Scent finder — four questions, three matches",
+  description: "Answer four quick questions and get three scents from across the house, each with its price and one tap to add it. No sign-up.",
   path: "/finder",
   image: siteImage("finder-band"),
 });
@@ -39,7 +39,7 @@ export async function generateMetadata({ searchParams }: { searchParams: SearchP
   return pageMeta({
     title: "My three eternal matches",
     absolute: true,
-    description: `${matches.join(", ")}: three matches from the eternal scent finder. Five questions, no sign-up.`,
+    description: `${matches.join(", ")}: three matches from the eternal scent finder. Four questions, no sign-up.`,
     path: "/finder",
     image: siteImage("finder-band"),
     noindex: true,
