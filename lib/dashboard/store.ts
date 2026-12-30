@@ -3,7 +3,7 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
-import { BlobPreconditionFailedError, get, put } from "@vercel/blob";
+import { BlobNotFoundError, BlobPreconditionFailedError, get, head, put } from "@vercel/blob";
 
 /**
  * The dashboard's few small JSON documents (accounts), kept in the project's
@@ -61,12 +61,20 @@ export async function readDoc<T>(name: string): Promise<Stored<T> | null> {
   if (!blobConfigured()) throw new StoreUnavailable("No Blob store is connected to this deployment.");
   try {
     // useCache: false reads the latest copy from storage, not the CDN, so a write never starts from a stale etag.
+    // The etag comes from head(), not from get(): the download's own etag is not one a conditional write accepts,
+    // so every change to an existing document failed. Asked for first, so a change in between makes the write fail
+    // and retry, never overwrite.
     return await within(9000, (async () => {
+      const meta = await head(blobPath(name), { abortSignal: AbortSignal.timeout(8000) }).catch((err) => {
+        if (err instanceof BlobNotFoundError) return null;
+        throw err;
+      });
+      if (!meta) return null;
       const res = await get(blobPath(name), { access: "private", useCache: false, abortSignal: AbortSignal.timeout(8000) });
       if (!res) return null;
       if (res.statusCode !== 200) throw new StoreUnavailable(`unexpected status ${res.statusCode}`);
       const text = await new Response(res.stream).text();
-      return { data: JSON.parse(text) as T, etag: res.blob.etag };
+      return { data: JSON.parse(text) as T, etag: meta.etag };
     })());
   } catch (err) {
     if (err instanceof StoreUnavailable) throw err;
