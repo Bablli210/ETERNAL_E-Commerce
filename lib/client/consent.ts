@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { CONSENT_COOKIE, CONSENT_MAX_AGE, FBCLID, checkoutFollowsChoice, cookieRootFor, fbcFrom, parseConsent, serializeConsent, type Consent } from "@/lib/consent";
+import { CONSENT_COOKIE, CONSENT_MAX_AGE, FBCLID, VISITOR_COOKIE, checkoutFollowsChoice, cookieRootFor, fbcFrom, parseConsent, serializeConsent, type Consent } from "@/lib/consent";
 import { readConsent, readCookie } from "./consent-state";
 import { adoptHeldClick, forgetClicks, latestClick } from "./attribution";
 import { setGaDisabled } from "./analytics";
@@ -44,9 +44,9 @@ function dropCookie(name: string) {
 
 const cookieNames = () => document.cookie.split(/;\s*/).map((p) => p.split("=")[0]);
 
-/** The cookies the ad pixels (Meta, TikTok) and Google's ad signals set, which only a yes to marketing allows. */
+/** The cookies the ad pixels (Meta, TikTok), our own visitor id for Meta and Google's ad signals set, which only a yes to marketing allows. */
 const isAdCookie = (n: string) =>
-  n === "_fbp" || n === "_fbc" || n === "_ttp" || n === "_tt_enable_cookie" || n === "ttclid" || n.startsWith("ttcsid") || n.startsWith("_gcl_") || n.startsWith("_gac_");
+  n === "_fbp" || n === "_fbc" || n === VISITOR_COOKIE || n === "_ttp" || n === "_tt_enable_cookie" || n === "ttclid" || n.startsWith("ttcsid") || n.startsWith("_gcl_") || n.startsWith("_gac_");
 const dropAdCookies = () => {
   for (const name of cookieNames().filter(isAdCookie)) dropCookie(name);
 };

@@ -75,6 +75,16 @@ export function checkoutFollowsChoice(host: string, cookieDomain: string | null 
   return Boolean(root && token?.trim() && checkout && `.${checkout}`.endsWith(root));
 }
 
+/**
+ * A random id for this browser, made and kept only after a yes to marketing and
+ * dropped on a no. The pixel and its server copy both send it to Meta as
+ * external_id, so Meta can tell that two visits are the same browser. It holds
+ * nothing about the person. Already in the shape of a SHA-256 hash, so the
+ * pixel and the Conversions API pass on the same value.
+ */
+export const VISITOR_COOKIE = "eternal_vid";
+export const VISITOR_ID = /^[0-9a-f]{64}$/;
+
 /** Meta's click id as Meta's own _fbc cookie writes it. */
 export const FBCLID = /^[A-Za-z0-9_\-.~]{1,500}$/;
 export const fbcFrom = (fbclid: string, at: number) => `fb.1.${Math.round(at)}.${fbclid}`;

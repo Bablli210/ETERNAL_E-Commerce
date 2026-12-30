@@ -1,6 +1,6 @@
 "use client";
 
-import { CONSENT_COOKIE, cookieValues, latestConsent, type Consent } from "@/lib/consent";
+import { CONSENT_COOKIE, CONSENT_MAX_AGE, VISITOR_COOKIE, VISITOR_ID, cookieValues, latestConsent, type Consent } from "@/lib/consent";
 
 /**
  * Reading the visitor's cookie choice in the browser. Kept apart from
@@ -14,3 +14,18 @@ export const readConsent = (): Consent | null => (typeof document === "undefined
 
 /** True only when the visitor said yes to this purpose. */
 export const allowed = (purpose: "analytics" | "marketing") => Boolean(readConsent()?.[purpose]);
+
+/**
+ * This browser's random id for Meta's external_id (lib/consent.ts), made on
+ * first use; null without a yes to marketing, or where it cannot be kept.
+ * app/api/meta sets the same value again, so Safari keeps it its full time.
+ */
+export function visitorId(): string | null {
+  if (!allowed("marketing")) return null;
+  const kept = readCookie(VISITOR_COOKIE);
+  if (kept && VISITOR_ID.test(kept)) return kept;
+  if (typeof crypto === "undefined" || !crypto.getRandomValues) return null;
+  const id = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, "0")).join("");
+  document.cookie = `${VISITOR_COOKIE}=${id}; Path=/; Max-Age=${CONSENT_MAX_AGE}; SameSite=Lax${window.location.protocol === "https:" ? "; Secure" : ""}`;
+  return readCookie(VISITOR_COOKIE) === id ? id : null;
+}

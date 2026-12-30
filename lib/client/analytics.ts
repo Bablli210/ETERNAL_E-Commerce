@@ -1,6 +1,6 @@
 "use client";
 
-import { allowed, readConsent } from "./consent-state";
+import { allowed, readConsent, visitorId } from "./consent-state";
 import { lastTouch } from "./attribution";
 
 /**
@@ -148,7 +148,9 @@ export function ensureQueues(): { pixel: boolean; tiktok: boolean; ga: boolean }
     window.fbq = fbq;
     (window as unknown as { _fbq: Fbq })._fbq = fbq;
     fbq("consent", "grant");
-    fbq("init", PIXEL);
+    const visitor = visitorId();
+    if (visitor) fbq("init", PIXEL, { external_id: visitor });
+    else fbq("init", PIXEL);
     fbq("track", "PageView");
     initPageView = window.location.pathname;
   }
