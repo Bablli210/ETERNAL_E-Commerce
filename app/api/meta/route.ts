@@ -1,6 +1,7 @@
+import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { site } from "@/content/site";
-import { consentFromCookieHeader } from "@/lib/consent";
+import { CONSENT_MAX_AGE, VISITOR_COOKIE, VISITOR_ID, consentFromCookieHeader } from "@/lib/consent";
 
 /**
  * Meta Conversions API: the server copy of a browser pixel event. The browser
@@ -99,6 +100,11 @@ export async function POST(req: Request) {
 
   const cookies = req.headers.get("cookie");
   const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? req.headers.get("x-real-ip") ?? undefined;
+  // Our own random id for this browser, the same value the pixel was started with.
+  const vid = cookie(cookies, VISITOR_COOKIE);
+  const visitor = vid && VISITOR_ID.test(vid) ? vid : undefined;
+  // The country Vercel reads from the connection. Its city and region are left out: on mobile networks they are often wrong.
+  const country = req.headers.get("x-vercel-ip-country")?.trim().toLowerCase();
   const event = {
     event_name: body.event_name,
     event_time: Math.floor(Date.now() / 1000),
@@ -110,6 +116,8 @@ export async function POST(req: Request) {
       client_user_agent: req.headers.get("user-agent") ?? undefined,
       fbp: cookie(cookies, "_fbp"),
       fbc: cookie(cookies, "_fbc"),
+      external_id: visitor,
+      country: country && /^[a-z]{2}$/.test(country) ? createHash("sha256").update(country).digest("hex") : undefined,
     },
     custom_data: customData,
   };
@@ -126,5 +134,8 @@ export async function POST(req: Request) {
   } catch (err) {
     console.error("[meta] CAPI unreachable:", err);
   }
-  return new NextResponse(null, { status: 204 });
+  const done = new NextResponse(null, { status: 204 });
+  // Set again from the server: Safari keeps a cookie a page script set for 7 days only.
+  if (visitor) done.cookies.set(VISITOR_COOKIE, visitor, { path: "/", sameSite: "lax", secure: new URL(req.url).protocol === "https:", maxAge: CONSENT_MAX_AGE });
+  return done;
 }
