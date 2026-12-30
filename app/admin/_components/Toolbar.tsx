@@ -8,6 +8,11 @@ export function Toolbar({ viewer, refresh = false }: { viewer: Viewer; refresh?:
   return (
     <div className="dash-toolbar">
       {refresh && viewer.role !== "client" && <RefreshButton />}
+      {viewer.role !== "client" && (
+        <Link className="dash-link" href="/admin/reviews">
+          Reviews
+        </Link>
+      )}
       {viewer.role === "owner" && (
         <Link className="dash-link" href="/admin/people">
           People
