@@ -22,6 +22,8 @@ export type Review = {
   rewarded: true;
   /** Sent with the house's own test code: never published. */
   test: boolean;
+  /** Taken off the site by the team (an insult, a phone number), never for a low rating. */
+  hidden?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -32,16 +34,12 @@ const DOC = "reviews";
 /** Every review, straight from the store. Throws when it cannot be reached. */
 export const readReviews = async () => (await readDoc<ReviewsDoc>(DOC))?.data.reviews ?? [];
 
-/** Adds these reviews, replacing earlier ones with the same id. Retries when someone else saved meanwhile. */
-export async function saveReviews(incoming: Omit<Review, "createdAt" | "updatedAt">[]) {
-  const now = new Date().toISOString();
+/** Read, change, write back only if nobody saved meanwhile; otherwise read again and retry. */
+async function changeReviews(change: (reviews: Review[]) => Review[]) {
   for (let attempt = 0; ; attempt++) {
     const current = await readDoc<ReviewsDoc>(DOC);
-    const before = current?.data.reviews ?? [];
-    const ids = new Set(incoming.map((r) => r.id));
-    const added = incoming.map((r) => ({ ...r, createdAt: before.find((b) => b.id === r.id)?.createdAt ?? now, updatedAt: now }));
     try {
-      await writeDoc<ReviewsDoc>(DOC, { v: 1, reviews: [...before.filter((r) => !ids.has(r.id)), ...added] }, current?.etag ?? null);
+      await writeDoc<ReviewsDoc>(DOC, { v: 1, reviews: change(current?.data.reviews ?? []) }, current?.etag ?? null);
       return;
     } catch (err) {
       if (!(err instanceof StoreConflict) || attempt >= 5) throw err;
@@ -49,3 +47,18 @@ export async function saveReviews(incoming: Omit<Review, "createdAt" | "updatedA
     }
   }
 }
+
+/** Adds these reviews, replacing earlier ones with the same id. One the team took off the site stays off. */
+export async function saveReviews(incoming: Omit<Review, "createdAt" | "updatedAt" | "hidden">[]) {
+  const now = new Date().toISOString();
+  const ids = new Set(incoming.map((r) => r.id));
+  await changeReviews((before) => [
+    ...before.filter((r) => !ids.has(r.id)),
+    ...incoming.map((r) => {
+      const old = before.find((b) => b.id === r.id);
+      return { ...r, ...(old?.hidden ? { hidden: true } : {}), createdAt: old?.createdAt ?? now, updatedAt: now };
+    }),
+  ]);
+}
+
+export const setHidden = (id: string, hidden: boolean) => changeReviews((all) => all.map((r) => (r.id === id ? { ...r, hidden } : r)));

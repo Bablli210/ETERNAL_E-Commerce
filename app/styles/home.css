@@ -49,3 +49,9 @@ html[data-motion="off"] .proof-set[aria-hidden] { display: none; }
   html:not([data-motion="off"]) .line-still { transform: scale(1.04); transition: opacity 500ms var(--ease-standard), transform 900ms var(--ease-standard); }
   html:not([data-motion="off"]) .line-still[data-on] { transform: scale(1); }
 }
+
+/* The reviews slider: no scrollbar under the cards; it glides only where motion is welcome. */
+.review-row { scrollbar-width: none; scroll-padding-inline: 20px; }
+.review-row::-webkit-scrollbar { display: none; }
+@media (min-width: 1024px) { .review-row { scroll-padding-inline: 0; } }
+@media (prefers-reduced-motion: no-preference) { html:not([data-motion="off"]) .review-row { scroll-behavior: smooth; } }

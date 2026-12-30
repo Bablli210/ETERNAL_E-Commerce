@@ -10,6 +10,7 @@ import { shopifyConfigured } from "./shopify/client";
 import { fetchAllProducts } from "./shopify/queries";
 import type { CatalogueSnapshot, Money, ShopifyImage, ShopifyProduct } from "./shopify/types";
 import { numericId } from "./format";
+import { getRatings, type Rating } from "./reviews/public";
 import { siteImage } from "./site-images";
 
 export type Variant = {
@@ -81,6 +82,8 @@ export type Scent = {
   sillage: number | null;
   wear: { time?: string; season?: string; occasion?: string; projection?: string } | null;
   alsoTry: string[];
+  /** From published customer reviews; null until there is one. */
+  rating: Rating | null;
   /** Earned from real sales only; see BESTSELLER_MIN_UNITS. */
   isBestseller: boolean;
   /** The house's own pick (`pick: true` in content/scents.ts): an order for "Where to start", never shown as a sales claim. */
@@ -218,7 +221,7 @@ function frameOf(handle: string, img: ShopifyImage): { frame: number; byName: bo
   return frame === null ? null : { frame, byName: false };
 }
 
-function enrich(p: ShopifyProduct): Scent {
+function enrich(p: ShopifyProduct): Omit<Scent, "rating"> {
   const ed = editorial[p.handle] ?? {};
   const tags = p.tags.map((t) => t.toLowerCase());
   const kind: Scent["kind"] = p.handle === "mystery-box" || p.handle === "discovery-set" ? "set" : "scent";
@@ -390,11 +393,11 @@ function enrich(p: ShopifyProduct): Scent {
 }
 
 export const getCatalogue = cache(async (): Promise<{ all: Scent[]; scents: Scent[]; live: boolean }> => {
-  const { products, live } = await getRawProducts();
+  const [{ products, live }, ratings] = await Promise.all([getRawProducts(), getRatings()]);
   // A product the owner marked inactive (content/scents.ts) stays off the site, whatever Shopify says.
   const all = products
     .filter((p) => !editorial[p.handle]?.inactive)
-    .map(enrich)
+    .map((p) => ({ ...enrich(p), rating: ratings.get(p.handle) ?? null }))
     .sort((a, b) => a.title.localeCompare(b.title));
   return { all, scents: all.filter((s) => s.kind === "scent"), live };
 });
@@ -519,6 +522,8 @@ export type ScentIndexEntry = {
   isOriginal: boolean;
   choices: BoxChoice[] | null;
   notesShort: string[];
+  /** From published customer reviews; null until there is one. */
+  rating: Rating | null;
   tags: string[];
   families: FamilyKey[];
   moods: MoodKey[];
@@ -547,6 +552,7 @@ export const toIndexEntry = (s: Scent): ScentIndexEntry => ({
   isOriginal: s.isOriginal,
   choices: s.choices,
   notesShort: s.notesShort,
+  rating: s.rating,
   tags: s.tags,
   families: s.families,
   moods: s.moods,

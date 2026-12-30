@@ -4,6 +4,7 @@ import { requireViewer } from "@/lib/dashboard/accounts";
 import { readReviews, type PublishChoice, type Review } from "@/lib/reviews/store";
 import { accessState } from "../_components/access";
 import { StoreProblem } from "../_components/StoreProblem";
+import { toggleReview } from "./actions";
 import { Toolbar } from "../_components/Toolbar";
 
 export const metadata = { title: { absolute: "Reviews · eternal Performance" } };
@@ -30,7 +31,7 @@ export default async function ReviewsPage() {
   return (
     <PageFrame title="Reviews" viewer={viewer} toolbar={<Toolbar viewer={viewer} />} back>
       <p className="dash-hint">
-        {reviews.length ? `${reviews.length} so far, newest first.` : "None yet. Each one appears here as soon as a customer sends it."} A review marked “No, private” must not be published.
+        {reviews.length ? `${reviews.length} so far, newest first.` : "None yet. Each one appears here as soon as a customer sends it."} A review marked “No, private” never appears on the site; the others do, as soon as they arrive. Take one off only for an insult or private details, never for a low rating.
       </p>
       {reviews.length > 0 && (
         <div className="dash-tablebox">
@@ -60,6 +61,15 @@ export default async function ReviewsPage() {
                       <span className="dash-hint block" dir="auto">
                         {r.name}
                       </span>
+                    )}
+                    {!r.test && r.publish !== "no" && (
+                      <form action={toggleReview} style={{ marginTop: 8 }}>
+                        <input type="hidden" name="id" value={r.id} />
+                        <input type="hidden" name="hide" value={r.hidden ? "0" : "1"} />
+                        <button type="submit" className="dash-btn secondary small">
+                          {r.hidden ? "Off the site · Put back" : "Take off the site"}
+                        </button>
+                      </form>
                     )}
                   </td>
                 </tr>

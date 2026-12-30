@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { ScentIndexEntry } from "@/lib/catalogue";
 import { AddToBagButton } from "@/components/cart/AddToBagButton";
 import { Price } from "@/components/ui/Primitives";
+import { RatingLine } from "@/components/reviews/Stars";
 import { formatMoney, joinNotes } from "@/lib/format";
 import { analyticsItem } from "./analytics-item";
 import { CardLink } from "./CardLink";
@@ -72,7 +73,10 @@ export function ProductCard({
         {entry.notesShort.length > 0 && <p className="line-clamp-2 text-[13px] leading-snug text-ash">{joinNotes(entry.notesShort.slice(0, 3))}</p>}
         {/* The price rides with the buttons at the card's foot, so a row's prices sit level however long its names run. */}
         <div className="mt-auto pt-1">
-          <Price money={entry.price} className="whitespace-nowrap text-[15px] font-medium" />
+          <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+            <Price money={entry.price} className="whitespace-nowrap text-[15px] font-medium" />
+            {entry.rating && <RatingLine rating={entry.rating} className="text-[13px] text-ash" />}
+          </p>
           {/* With a mouse at laptop width these hang under the card, shown on hover or focus (collection.css). */}
           <div className="card-actions flex flex-col">
             {entry.bottle && (
