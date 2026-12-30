@@ -66,7 +66,7 @@ export default async function HelpPage() {
   const methods = facts.paymentMethods.map((m) => (/cash/i.test(m) ? m.toLowerCase() : m));
   const instapay = facts.paymentMethods.some((m) => /instapay/i.test(m));
   const ipa = facts.instapayAddress;
-  const returns = facts.returnsPolicy ? sentence(facts.returnsWindow ? `${facts.returnsPolicy}, within ${facts.returnsWindow}` : facts.returnsPolicy) : null;
+  const returns = facts.returnsTerms ? `Free returns ${facts.returnsTerms} We pay the courier.` : null;
   const wa = facts.whatsapp;
   const email = confirmed(site.contactEmail);
 
@@ -141,12 +141,15 @@ export default async function HelpPage() {
     {
       id: "returns",
       nav: "Returns",
-      title: "Returns and exchanges",
+      title: "Returns",
+      ar: returns
+        ? "الإرجاع مجاني خلال 14 يومًا من الاستلام، حتى لو فتحت الزجاجة وجرّبت العطر. الزجاجة المفتوحة يجب أن يتبقى فيها 50 مل على الأقل من 55 مل، مع علبتها الأصلية، وبحد أقصى زجاجة مفتوحة واحدة لكل عميل. راسلنا على واتساب برقم الطلب، ونرسل المندوب لاستلامها على حسابنا."
+        : undefined,
       body: (
         <>
           {returns && <p>{returns}</p>}
           <p>
-            {returns ? "The details are in our refund policy." : "Returns and exchanges follow our refund policy."} {wa ? "To start one, message us on WhatsApp." : "To start one, reply to your order confirmation email."}
+            {returns ? "The details are in our refund policy." : "Returns follow our refund policy."} {wa ? "To start one, message us on WhatsApp." : "To start one, reply to your order confirmation email."}
           </p>
           <Way href={policy("refund-policy")}>Read the refund policy</Way>
         </>

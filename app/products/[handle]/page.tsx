@@ -110,6 +110,11 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
   const faqLead = hasNotes ? [{ id: "notes", q: "What does it smell like?", a: notesAnswer(scent) }] : [];
   // The box sells vials, not a bottle: its returns question says so.
   const faqQuestions = isSet ? { returns: "Can I return the box?" } : undefined;
+  // And only a sealed box comes back, unlike a bottle.
+  const faqAnswers =
+    isSet && facts.returnsBox
+      ? { returns: "Yes, as long as the box is sealed. Returns are free within 14 days of delivery. If something is wrong with it, message us on WhatsApp. The details are under Returns." }
+      : undefined;
 
   const crumbs: { name: string; href: string; line?: LineKey }[] = [
     { name: "Home", href: "/" },
@@ -249,7 +254,7 @@ export default async function ProductPage({ params }: { params: Promise<{ handle
       {isSet && <BoxContents index={n("box")} sampleMl={site.sampleSizeMl} bottleMl={site.bottleSizeMl} />}
       {order.includes("differs") && <Differs scent={scent} index={n("differs")} />}
       {order.includes("wear") && <WearIt scent={scent} index={n("wear")} />}
-      <FaqSection ids={faqIds} questions={faqQuestions} lead={faqLead} samples={Boolean(scent.sample)} index={n("faq")} current={`/products/${scent.handle}`} />
+      <FaqSection ids={faqIds} questions={faqQuestions} answers={faqAnswers} lead={faqLead} samples={Boolean(scent.sample)} index={n("faq")} current={`/products/${scent.handle}`} />
       {pair && <Pairing scent={scent} pair={pair} index={n("pair")} />}
       {order.includes("tale") && <TaleExcerpt scent={scent} index={n("tale")} />}
 

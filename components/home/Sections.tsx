@@ -195,7 +195,7 @@ export function ProofStrip() {
     facts.paymentMethods.includes("Cash on delivery") && "Cash on delivery",
     facts.deliveryCost,
     facts.deliveryTime && `Delivery ${facts.deliveryTime}`,
-    facts.returnsPolicy,
+    facts.returnsStrip,
     facts.longevityClaim,
   ].filter((v): v is string => Boolean(v));
   const row = (copy: boolean) => (

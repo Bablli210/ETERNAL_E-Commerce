@@ -7,11 +7,11 @@ export type FaqEntry = { id: string; q: string; a: string; links?: FaqLink[] };
 const sentence = (s: string) => `${s.replace(/[.\s]+$/, "")}.`;
 
 const codLive = facts.paymentMethods.some((m) => /cash/i.test(m));
-const returns = facts.returnsPolicy && facts.returnsWindow ? sentence(`${facts.returnsPolicy}, within ${facts.returnsWindow}`) : null;
+const returns = facts.returnsTerms ? `Returns are free ${facts.returnsTerms}` : null;
 
 const finder: FaqLink = { label: "Take the scent finder", href: "/finder" };
 const box: FaqLink = { label: "The mystery box", href: "/products/mystery-box" };
-const returnsHelp: FaqLink = { label: "Returns and exchanges", href: "/help#returns" };
+const returnsHelp: FaqLink = { label: "Returns", href: "/help#returns" };
 
 /**
  * The questions a first order hangs on, answered from confirmed facts only,
@@ -59,7 +59,7 @@ export function faqEntries({ samples }: { samples: boolean }): FaqEntry[] {
           ? ["Try it in 5 ml before you buy the bottle.", facts.sampleCredit && sentence(facts.sampleCredit), "Not sure which to try? The scent finder narrows the house to three matches in five questions."]
           : ["Start small. The mystery box holds three 5 ml scents chosen by the house, so you can wear eternal before you choose a bottle. The scent finder narrows the house to three matches in five questions."],
         // These answers also show on /help itself, so they point to the section by name, not to "our help page".
-        returns ?? "If a bottle you ordered isn’t right, see Returns and exchanges.",
+        returns ?? "If a bottle you ordered isn’t right, see Returns.",
       ]
         .flat()
         .filter(Boolean)
@@ -69,7 +69,9 @@ export function faqEntries({ samples }: { samples: boolean }): FaqEntry[] {
     {
       id: "returns",
       q: "Can I return a bottle?",
-      a: returns ? `${returns} The details, and how to start one, are under Returns and exchanges.` : "Returns and exchanges follow our refund policy. The details, and how to start one, are under Returns and exchanges.",
+      a: returns
+        ? "Yes, and returns are free within 14 days of delivery. An opened bottle can come back too, as long as 50 ml or more is left and you have its original box. One opened bottle per customer. The details, and how to start one, are under Returns."
+        : "Returns follow our refund policy. The details, and how to start one, are under Returns.",
       links: [returnsHelp],
     },
     {

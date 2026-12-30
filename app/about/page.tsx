@@ -127,7 +127,7 @@ export default async function AboutPage() {
           },
         ]
       : []),
-    ...(facts.returnsPolicy ? [{ term: "Returns", detail: sentence(facts.returnsWindow ? `${facts.returnsPolicy}, within ${facts.returnsWindow}` : facts.returnsPolicy) }] : []),
+    ...(facts.returnsTerms ? [{ term: "Returns", detail: `Free returns ${facts.returnsTerms} We pay the courier.` }] : []),
   ];
 
   const home = site.url.replace(/\/$/, "");

@@ -218,7 +218,9 @@ function PromiseList({ entry, kind }: { entry: ScentIndexEntry; kind: "bottle" |
   }
   rows.push({ key: "cod", icon: "shield", text: "Cash on delivery", detail: [facts.codFee, otherMethods.length ? `or ${otherMethods.join(", ")}` : null].filter(Boolean).join(" · "), href: "/help#cod" });
   if (facts.freeSamples && kind === "bottle") rows.push({ key: "samples", icon: "plus", text: facts.freeSamples, detail: "to try another scent" });
-  if (facts.returnsPolicy) rows.push({ key: "returns", icon: "refresh", text: facts.returnsPolicy, detail: facts.returnsWindow && `within ${facts.returnsWindow}`, href: "/help#returns" });
+  // The mystery box comes back only while it is sealed; a bottle may be opened.
+  const returns = kind === "set" ? { text: facts.returnsBox, detail: facts.returnsBoxDetail } : { text: facts.returnsPolicy, detail: facts.returnsDetail };
+  if (returns.text) rows.push({ key: "returns", icon: "refresh", text: returns.text, detail: returns.detail, href: "/help#returns" });
   if (facts.whatsapp) {
     const text = encodeURIComponent(`Hello eternal, I have a question about ${entry.title}.`);
     rows.push({ key: "whatsapp", icon: "whatsapp", text: "Questions? Ask us on WhatsApp", detail: facts.whatsappHours, href: `https://wa.me/${facts.whatsapp}?text=${text}`, external: true });
