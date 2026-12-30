@@ -77,7 +77,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <main id="main">
                   <PageFade>{children}</PageFade>
                 </main>
-                <Footer shopDomain={checkoutDomain} />
+                <Footer shopDomain={checkoutDomain} boxInStock={index.some((e) => e.handle === "mystery-box" && e.bottle?.availableForSale)} />
                 <CartDrawer index={index} />
                 <Toast />
                 <WhatsAppFloat />

@@ -68,7 +68,7 @@ export async function CollectionPage({ def, scents, initial }: { def: Collection
           badges={def.kind !== "new"}
         />
       </section>
-      <FaqSection ids={["longevity", "originals", "cod"]} title="Before you choose" />
+      <FaqSection boxInStock={Boolean(box?.bottle?.availableForSale)} ids={["longevity", "originals", "cod"]} title="Before you choose" />
     </>
   );
 }

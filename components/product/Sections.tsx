@@ -104,6 +104,7 @@ export function WearIt({ scent, index }: { scent: Scent; index: string }) {
 export function FaqSection({
   ids,
   samples = false,
+  boxInStock,
   title = "Good to know",
   index,
   current,
@@ -113,6 +114,8 @@ export function FaqSection({
 }: {
   ids: string[];
   samples?: boolean;
+  /** Whether the mystery box can be bought now; its own page passes true, since it always speaks of the box. */
+  boxInStock: boolean;
   title?: string;
   index?: string;
   current?: string;
@@ -121,7 +124,7 @@ export function FaqSection({
   /** Answers for this page only, shown first (the product's notes). */
   lead?: { id: string; q: string; a: ReactNode }[];
 }) {
-  const faq = faqEntries({ samples })
+  const faq = faqEntries({ samples, boxInStock })
     .filter((f) => ids.includes(f.id))
     .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
     .map((f) => ({ ...f, q: questions?.[f.id] ?? f.q, a: answers?.[f.id] ?? f.a, links: f.links?.filter((l) => l.href !== current) }))

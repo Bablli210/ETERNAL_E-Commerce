@@ -69,7 +69,7 @@ function Group({ title, children, all }: { title: React.ReactNode; children: Rea
 
 /**
  * The phone menu: four ways to shop, each a fold (by line, by scent, by occasion, the Eternal Originals), then the
- * finder and the mystery box, then the rest of the house.
+ * finder and the mystery box (`box`, null while it is out of stock), then the rest of the house.
  */
 export function MobileMenu({ onClose, counts, box, originals, thumbs }: { onClose: () => void; counts: Record<LineKey, number>; box: ScentIndexEntry | null; originals: ScentIndexEntry[]; thumbs: Record<string, string | null> }) {
   // The thumbnails' addresses come from the server (siteImage), with their versions; a missing still shows none.
@@ -156,7 +156,7 @@ export function MobileMenu({ onClose, counts, box, originals, thumbs }: { onClos
                 follow={follow}
                 thumb={thumb("mystery-box")}
                 title="Mystery box"
-                sub={`Three ${site.sampleSizeMl} ml samples · ${box.bottle?.availableForSale ? formatMoney(box.price) : "out of stock for now"}`}
+                sub={`Three ${site.sampleSizeMl} ml samples · ${formatMoney(box.price)}`}
               />
             )}
           </ul>

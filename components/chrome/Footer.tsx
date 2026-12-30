@@ -54,14 +54,14 @@ type Column = (typeof footerColumns)[number];
 const shopColumn = footerColumns.find((c) => c.title === "Shop") ?? null;
 const rightColumns = ["The house", "Help"].map((t) => footerColumns.find((c) => c.title === t)).filter((c): c is Column => Boolean(c));
 
-/** right: links flush right; "lg": flush right from desktop, flush left on a phone where the column sits on the left. */
-function FooterColumn({ col, right = false, className = "" }: { col: Column; right?: boolean | "lg"; className?: string }) {
+/** hide: the address of a link to leave out (the mystery box while it is out of stock). right: links flush right; "lg": flush right from desktop, flush left on a phone where the column sits on the left. */
+function FooterColumn({ col, hide, right = false, className = "" }: { col: Column; hide?: string; right?: boolean | "lg"; className?: string }) {
   const end = right === true ? "justify-end" : right === "lg" ? "lg:justify-end" : "";
   return (
     <div className={className}>
       <p className="eyebrow mb-1 text-ash">{col.title}</p>
       <ul className="flex flex-col">
-        {col.links.map((l) => (
+        {col.links.filter((l) => l.href !== hide).map((l) => (
           <li key={l.href + l.label}>
             <Link href={l.href} className={`flex min-h-11 items-center text-[14px] hover:text-sea lg:min-h-9 ${end}`}>
               {"line" in l ? (
@@ -79,7 +79,7 @@ function FooterColumn({ col, right = false, className = "" }: { col: Column; rig
   );
 }
 
-export function Footer({ shopDomain }: { shopDomain: string }) {
+export function Footer({ shopDomain, boxInStock }: { shopDomain: string; boxInStock: boolean }) {
   return (
     <>
       <JoinBand shopDomain={shopDomain} />
@@ -103,7 +103,7 @@ export function Footer({ shopDomain }: { shopDomain: string }) {
               </ul>
             )}
           </div>
-          {shopColumn && <FooterColumn col={shopColumn} right="lg" className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:justify-self-end lg:text-right" />}
+          {shopColumn && <FooterColumn col={shopColumn} hide={boxInStock ? undefined : "/products/mystery-box"} right="lg" className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:justify-self-end lg:text-right" />}
           <div className="flex flex-col gap-8 text-right lg:col-start-3 lg:row-span-2 lg:row-start-1 lg:justify-self-end">
             {rightColumns.map((col) => (
               <FooterColumn key={col.title} col={col} right />

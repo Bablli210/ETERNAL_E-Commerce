@@ -8,7 +8,7 @@ import { faqEntries } from "@/content/faq";
 import { confirmed, facts } from "@/lib/facts";
 import { site } from "@/content/site";
 import { formatMoney } from "@/lib/format";
-import { getCatalogue } from "@/lib/catalogue";
+import { getCatalogue, getScent } from "@/lib/catalogue";
 import { checkoutDomain } from "@/lib/shopify/client";
 import { Accordion, Eyebrow } from "@/components/ui/Primitives";
 import { Icon } from "@/components/ui/Icon";
@@ -60,8 +60,8 @@ type Topic = { id: string; nav: string; title: string; ar?: string; body: ReactN
  * stay true whatever the owner confirms later.
  */
 export default async function HelpPage() {
-  const { scents } = await getCatalogue();
-  const faq = faqEntries({ samples: scents.some((s) => s.sample?.availableForSale) });
+  const [{ scents }, box] = await Promise.all([getCatalogue(), getScent("mystery-box")]);
+  const faq = faqEntries({ samples: scents.some((s) => s.sample?.availableForSale), boxInStock: Boolean(box?.bottle?.availableForSale) });
   const cod = facts.paymentMethods.some((m) => /cash/i.test(m));
   const methods = facts.paymentMethods.map((m) => (/cash/i.test(m) ? m.toLowerCase() : m));
   const instapay = facts.paymentMethods.some((m) => /instapay/i.test(m));

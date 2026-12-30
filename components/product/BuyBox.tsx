@@ -9,6 +9,7 @@ import { track } from "@/lib/client/analytics";
 import type { ScentIndexEntry } from "@/lib/catalogue";
 import { formatMoney, sizeLabel } from "@/lib/format";
 import { EternalOriginal, InspiredBy } from "./InspiredBy";
+import { RestockForm } from "./RestockForm";
 import { LineLabel } from "./LineLabel";
 
 /**
@@ -20,12 +21,18 @@ import { LineLabel } from "./LineLabel";
  * rebuilds the bag and opens it. Before the page hydrates (a slow phone on
  * mobile data, straight from an ad) a tap still adds the scent that way; once
  * it has, the submit is caught and the scent goes in the bag in place.
+ *
+ * `restock`: a sold-out mystery box takes an email in place of its button
+ * (RestockForm). False until the store can save one (lib/shopify/restock.ts).
  */
-export function BuyBox({ entry, lowStock }: { entry: ScentIndexEntry; lowStock: number | null }) {
+export function BuyBox({ entry, lowStock, restock = false }: { entry: ScentIndexEntry; lowStock: number | null; restock?: boolean }) {
   const cart = useCart();
   const [size, setSize] = useState<"bottle" | "sample">("bottle");
   // The mystery box: for him or for her, the first one in stock chosen to start.
   const [choice, setChoice] = useState(() => entry.choices?.find((c) => c.variant?.availableForSale)?.key ?? entry.choices?.[0]?.key ?? null);
+  const chosen = entry.choices?.find((c) => c.key === choice) ?? null;
+  /** The choice waiting for stock, while the form below stands in for the Add button. */
+  const waiting = restock && chosen && !chosen.variant?.availableForSale ? chosen.key : null;
   const [added, setAdded] = useState(false);
   // The label fades only when it changes, never on the first paint of an ad's landing.
   const [swapped, setSwapped] = useState(false);
@@ -44,12 +51,13 @@ export function BuyBox({ entry, lowStock }: { entry: ScentIndexEntry; lowStock: 
     const io = new IntersectionObserver(([e]) => setSticky(e.intersectionRatio < 1), { threshold: [0, 1], rootMargin: `-${top}px 0px 0px 0px` });
     io.observe(el);
     return () => io.disconnect();
-  }, []);
+    // The button leaves and returns as a sold-out choice swaps it for the restock form.
+  }, [waiting]);
 
   // Sticky-bar contract: --sticky-bar-h holds the bar's height while it shows, so floating buttons sit above it.
   useEffect(() => {
     const bar = barRef.current;
-    if (!sticky || !bar) return;
+    if (!sticky || waiting || !bar) return;
     const root = document.documentElement;
     const set = () => root.style.setProperty("--sticky-bar-h", `${bar.offsetHeight}px`);
     set();
@@ -59,9 +67,8 @@ export function BuyBox({ entry, lowStock }: { entry: ScentIndexEntry; lowStock: 
       ro.disconnect();
       root.style.removeProperty("--sticky-bar-h");
     };
-  }, [sticky]);
+  }, [sticky, waiting]);
 
-  const chosen = entry.choices?.find((c) => c.key === choice) ?? null;
   // A choice Shopify has no variant for yet stands on the box's own variant, which the catalogue marks sold out.
   const variant = chosen ? (chosen.variant ?? (entry.bottle ? { ...entry.bottle, label: chosen.label, availableForSale: false } : null)) : size === "sample" && entry.sample ? entry.sample : entry.bottle;
   if (!variant) return null;
@@ -147,22 +154,28 @@ export function BuyBox({ entry, lowStock }: { entry: ScentIndexEntry; lowStock: 
           <input type="hidden" name="items" value={item} />
         )}
 
-        <button ref={mainRef} type="submit" className="btn w-full" disabled={!variant.availableForSale} aria-live="polite">
-          <span key={`${size}-${choice}-${added}`} className={`${swapped ? "price-swap " : ""}inline-flex items-center gap-2`}>
-            {label ?? (
-              <>
-                Added <Icon name="check" size={16} />
-              </>
-            )}
+        {!waiting && (
+          <button ref={mainRef} type="submit" className="btn w-full" disabled={!variant.availableForSale} aria-live="polite">
+            <span key={`${size}-${choice}-${added}`} className={`${swapped ? "price-swap " : ""}inline-flex items-center gap-2`}>
+              {label ?? (
+                <>
+                  Added <Icon name="check" size={16} />
+                </>
+      
+        )}
           </span>
         </button>
+        )}
       </form>
+
+      {/* Keyed, so the other choice starts with an empty form: a sign-up for him is not one for her. */}
+      {waiting && <RestockForm key={waiting} box={waiting} />}
 
       {lowStock !== null && <p className="text-[13px] text-gold-text">Only {lowStock} left in {entry.bottle?.label ?? "this size"}.</p>}
 
       <PromiseList entry={entry} kind={kind} />
 
-      {sticky && (
+      {sticky && !waiting && (
         <div ref={barRef} className="pdp-bar bar-enter float-shadow fixed inset-x-0 bottom-0 z-[40] border-t border-dune bg-paper pb-[env(safe-area-inset-bottom)]">
           <div className="wrap flex h-16 items-center justify-between gap-3">
             <div className="min-w-0">
